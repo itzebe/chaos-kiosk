@@ -21,63 +21,93 @@
   #wrap { width: min(96vw, 960px); position: relative; }
   canvas { width: 100%; aspect-ratio: 960 / 600; display: block; background: var(--panel); cursor: default; touch-action: none; }
   #shell {
-    position: absolute; inset: 0; display: flex; padding: 14px 16px;
-    background: repeating-linear-gradient(90deg, #151819 0 36px, #111314 36px 39px);
+    position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 12px 13px;
+    background: linear-gradient(180deg, #242A29 0, #161A1B 46%, #0F1213 100%);
     border: 1px solid #2B3130; overflow: hidden; text-align: left;
   }
-  .paper {
-    position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column;
-    background: var(--cream); color: var(--ink);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, .6);
+  #shell::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 7px 7px, #59635F 0 2.4px, #2A3130 3px, transparent 3.7px),
+      radial-gradient(circle at calc(100% - 7px) 7px, #59635F 0 2.4px, #2A3130 3px, transparent 3.7px),
+      radial-gradient(circle at 7px calc(100% - 7px), #59635F 0 2.4px, #2A3130 3px, transparent 3.7px),
+      radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #59635F 0 2.4px, #2A3130 3px, transparent 3.7px);
   }
-  .clip {
-    position: absolute; z-index: 3; top: -6px; left: 50%; transform: translateX(-50%);
-    width: 112px; height: 21px; border-radius: 2px 2px 4px 4px;
-    background: linear-gradient(180deg, #6B7674 0, #4A5352 3px, #2A3130 9px, #1D2223 100%);
-    box-shadow: 0 3px 7px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .28);
+  .rail { position: relative; z-index: 1; display: flex; gap: 3px; padding: 0 12px; }
+  .tab {
+    position: relative; border: 1px solid #39413F; border-bottom: 0; background: #1E2424;
+    color: #7E8C89; cursor: pointer; padding: 8px 16px 7px;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .18em;
   }
-  .clip::before {
-    content: ""; position: absolute; left: 22px; right: 22px; top: -7px; height: 9px;
-    border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #3C4443, #242A2A);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18);
+  .tab::before, .tab::after {
+    content: ""; position: absolute; top: 5px; width: 3px; height: 3px; border-radius: 50%;
+    background: #4C5755; box-shadow: inset 0 -1px 0 rgba(0,0,0,.6);
   }
-  .clip::after {
-    content: ""; position: absolute; left: 12px; right: 12px; bottom: 4px; height: 1px;
-    background: rgba(0, 0, 0, .55);
+  .tab::before { left: 5px; } .tab::after { right: 5px; }
+  .tab:hover { color: #C8D2CF; background: #242B2B; }
+  .tab[aria-selected="true"] { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .tab[aria-selected="true"]::before, .tab[aria-selected="true"]::after { background: #B9AE99; }
+  .tab:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
+  .sheet {
+    position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column;
+    background: var(--cream); color: var(--ink); box-shadow: 0 18px 36px rgba(0, 0, 0, .6);
   }
-  .paper::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; pointer-events: none;
-    background: radial-gradient(circle at 6px 8px, #141718 5px, transparent 5.5px) 0 0 / 12px 8px repeat-x;
-  }
-  .holes { position: absolute; z-index: 2; top: 15px; left: 26px; right: 26px; display: flex; justify-content: space-between; }
-  .holes i { width: 9px; height: 9px; border-radius: 50%; background: #141718; box-shadow: inset 0 1px 2px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.35); }
-  .paper-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 34px 26px 12px; }
-  .doc-title { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.15vw, 12px); letter-spacing: .26em; }
-  .doc-sub { margin-top: 7px; font-size: clamp(8px, .95vw, 9px); letter-spacing: .18em; color: #6E6259; }
+  .sheet-head { display: flex; align-items: flex-start; gap: 16px; padding: 13px 22px 9px; border-bottom: 2px solid var(--ink); }
+  .doc-title { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.05vw, 11px); letter-spacing: .3em; }
+  .doc-sub { margin-top: 5px; font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .2em; color: #6E6259; }
   .wallet {
-    flex: none; transform: rotate(-2deg); border: 1.5px solid var(--ink); padding: 6px 13px 5px;
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.2vw, 12px); letter-spacing: .12em;
+    margin-left: auto; flex: none; transform: rotate(-2deg); border: 1.5px solid var(--ink); padding: 5px 12px 4px;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.1vw, 11px); letter-spacing: .12em;
     box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
   }
-  .wallet b { font-weight: 700; }
-  .tabs { display: flex; gap: 5px; padding: 0 26px; border-bottom: 2px solid var(--ink); }
-  .tab {
-    background: transparent; border: 0; padding: 9px 12px 7px; color: #6E6259; cursor: pointer;
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.05vw, 10px); letter-spacing: .18em;
-  }
-  .tab:hover { color: var(--ink); }
-  .tab[aria-selected="true"] { background: var(--ink); color: var(--cream); }
-  .tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-  .body { flex: 1; overflow: auto; padding: 18px 26px 6px; display: flex; flex-direction: column; }
+  .body { flex: 1; overflow: auto; padding: 13px 22px 2px; display: flex; flex-direction: column; }
   .pane:not([hidden]) { flex: 1; display: flex; flex-direction: column; }
   .pane[hidden] { display: none; }
-  .kicker { font-size: clamp(8px, .95vw, 9px); letter-spacing: .24em; color: #6E6259; margin: 0 0 8px; }
-  .wordmark {
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700;
-    font-size: clamp(22px, 3.4vw, 38px); line-height: 1; letter-spacing: .02em; margin: 0 0 12px;
+  .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: stretch; }
+  .elev { margin: 0; }
+  .elev svg { display: block; margin: 0 auto; height: clamp(210px, 24vw, 318px); width: auto; max-width: 100%; color: var(--ink); }
+  .elev figcaption {
+    display: flex; justify-content: space-between; margin-top: 2px;
+    font-size: clamp(7px, .85vw, 8px); letter-spacing: .2em; color: #6E6259;
   }
-  .wordmark em { font-style: normal; color: #8E3B2C; }
-  .pitch { max-width: 44ch; line-height: 1.6; font-size: clamp(10px, 1.15vw, 11.5px); margin: 0 0 14px; }
+  .callouts { list-style: none; margin: 9px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; }
+  .callouts li { display: flex; gap: 7px; font-size: clamp(7.5px, .9vw, 8.5px); line-height: 1.45; color: #4A4540; }
+  .callouts b {
+    flex: none; width: 13px; height: 13px; margin-top: 1px; border: 1px solid var(--ink); border-radius: 50%;
+    display: grid; place-items: center; font-family: "Archivo", ui-sans-serif, sans-serif; font-size: 7.5px;
+  }
+  .callouts em { font-style: normal; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; letter-spacing: .1em; color: var(--ink); }
+  .keys { margin: 9px 0 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .16em; color: #6E6259; }
+  .ticket { border: 1px solid var(--ink); display: flex; flex-direction: column; min-width: 0; }
+  .ticket-h {
+    background: var(--ink); color: var(--cream); padding: 5px 9px; display: flex; justify-content: space-between;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 8px; letter-spacing: .22em;
+  }
+  .fld {
+    display: flex; align-items: baseline; gap: 6px; padding: 4px 9px;
+    font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .1em; color: #5A5350;
+    border-bottom: 1px dotted #C4B9A4;
+  }
+  .fld > b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; letter-spacing: .06em; }
+  .fld .dots { flex: 1; border-bottom: 1px dotted #8E8270; margin-bottom: 3px; min-width: 8px; }
+  .stars { display: flex; gap: 3px; }
+  .stars i { width: 9px; height: 9px; border: 1px solid #8E8270; }
+  .stars i.on { background: #8E3B2C; border-color: #8E3B2C; }
+  .ticket-sec { padding: 6px 9px 2px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .22em; color: #6E6259; }
+  .ticket .bar { margin: 0 9px 7px; }
+  .ticket .fitted-list { padding: 0 9px 6px; }
+  .stub {
+    margin-top: auto; display: flex; align-items: center; gap: 9px; width: 100%; border: 0;
+    border-top: 1.5px dashed var(--ink); background: transparent; padding: 11px 9px; cursor: pointer;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.2vw, 12px);
+    letter-spacing: .18em; color: var(--ink); text-align: left;
+  }
+  .stub .arw { font-size: 13px; line-height: 1; }
+  .stub .k { margin-left: auto; font-family: "Plex", ui-monospace, monospace; font-size: 8px; letter-spacing: .14em; opacity: .6; }
+  .stub:hover { background: var(--ink); color: var(--cream); }
+  .stub:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .kicker { font-size: clamp(8px, .95vw, 9px); letter-spacing: .24em; color: #6E6259; margin: 0 0 8px; }
+  .pitch { max-width: 46ch; line-height: 1.6; font-size: clamp(10px, 1.15vw, 11.5px); margin: 0 0 14px; }
   .meta { font-size: clamp(8px, 1vw, 9.5px); letter-spacing: .14em; color: #6E6259; margin: 0 0 16px; }
   .meta b { color: var(--ink); font-weight: 500; }
   .btn {
@@ -87,11 +117,6 @@
   .btn:hover:not(:disabled) { background: var(--ink); color: var(--cream); }
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .btn:disabled { border-color: #C4B9A4; color: #A29684; cursor: not-allowed; }
-  .btn.primary {
-    background: var(--ink); color: var(--cream); border-color: var(--ink);
-    font-size: clamp(11px, 1.3vw, 13px); padding: 12px 26px; letter-spacing: .2em;
-  }
-  .btn.primary:hover { background: #8E3B2C; border-color: #8E3B2C; }
   .hint { color: #6E6259; font-size: clamp(8px, .95vw, 9px); letter-spacing: .12em; margin: 12px 0 0; }
   .row { display: flex; align-items: flex-end; gap: 10px; padding: 12px 0; border-bottom: 1px solid #D8CFBC; }
   .row:last-of-type { border-bottom: 0; }
@@ -105,44 +130,48 @@
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .2em;
     color: #8E3B2C; border: 1.5px solid #8E3B2C; padding: 3px 8px; transform: rotate(-4deg);
   }
-  .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 0 22px; margin: 0; }
+  .ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; margin: 0; }
   .ledger div { border-top: 1px solid var(--ink); padding: 7px 0 0; }
   .ledger dt { font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .2em; color: #6E6259; }
   .ledger dd { margin: 5px 0 0; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(13px, 1.8vw, 18px); letter-spacing: .04em; }
   .foot {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 8px 26px 20px; border-top: 1px dashed #B9AE99;
-    color: #6E6259; font-size: clamp(8px, .95vw, 9px); letter-spacing: .14em;
+    padding: 7px 22px 11px; border-top: 1px dashed #B9AE99;
+    color: #6E6259; font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .16em;
   }
   .shell-note { color: #8E3B2C; }
-  .play-grid { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 26px; }
   .record { border-left: 1px solid #D8CFBC; padding-left: 18px; }
   .record-h { font-size: clamp(8px, .95vw, 9px); letter-spacing: .22em; color: #6E6259; margin: 0 0 8px; }
-  .rec-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; font-size: clamp(9px, 1.05vw, 10px); color: #5A5350; letter-spacing: .1em; }
-  .rec-row b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
   .bar { height: 7px; background: #D8CFBC; margin-top: 8px; }
   .bar i { display: block; height: 7px; background: #8E3B2C; width: 0; }
-  .fitted-list { font-size: clamp(8px, .95vw, 9px); line-height: 1.7; letter-spacing: .1em; color: #5A5350; }
-  .voice { color: #8E3B2C; font-size: clamp(8.5px, 1vw, 10px); letter-spacing: .16em; margin: auto 0 0; padding-top: 18px; }
-  .controls { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--ink); display: grid; grid-template-columns: 58px 1fr; gap: 7px 10px; }
-  .controls dt { font-size: clamp(8px, .95vw, 9px); letter-spacing: .18em; color: #8E3B2C; }
-  .controls dd { margin: 0; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; }
+  .fitted-list { font-size: clamp(7.5px, .9vw, 8.5px); line-height: 1.7; letter-spacing: .1em; color: #5A5350; }
+  .voice {
+    color: #8E3B2C; font-size: clamp(8px, .95vw, 9.5px); letter-spacing: .16em;
+    margin: auto 0 0; padding-top: 9px; border-top: 1px solid #D8CFBC;
+  }
+  .voice::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
   .spark { display: flex; align-items: flex-end; gap: 6px; height: 62px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
-  .spark i { width: 20px; background: #C4B9A4; min-height: 2px; }
+  .spark i { flex: 1 1 0; max-width: 46px; background: #C4B9A4; min-height: 2px; }
   .spark i.top { background: #8E3B2C; }
   .hist-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; padding: 5px 0; border-bottom: 1px dotted #C4B9A4; letter-spacing: .08em; }
   .hist-row b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
   .hist-row span:nth-child(2) { min-width: 74px; }
+  @media (max-width: 900px) {
+    .spread { grid-template-columns: 1fr; gap: 16px; }
+    .elev svg { height: 232px; }
+    .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 720px) {
     #shell { position: fixed; inset: 0; padding: 6px; border: 0; }
-    .paper-head { padding: 30px 16px 10px; }
     .tabs { padding: 0 16px; gap: 2px; }
     .tab { padding: 9px 8px 7px; }
     .body { padding: 14px 16px 6px; }
     .foot { padding: 8px 16px 18px; }
-    .play-grid { grid-template-columns: 1fr; gap: 16px; }
-    .record { border-left: 0; border-top: 1px solid #D8CFBC; padding: 14px 0 0; }
-    .holes { left: 18px; right: 18px; }
+    .rail { padding: 0 8px; }
+    .tab { padding: 8px 9px 7px; font-size: 8px; letter-spacing: .1em; }
+    .sheet-head { padding: 11px 14px 8px; }
+    .body { padding: 11px 14px 2px; }
+    .foot { padding: 7px 14px 10px; }
   }
   body::after {
     content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none;
@@ -170,49 +199,88 @@
     <div class="s">Turn the phone sideways. The machine is 1.6 units wide and does not fold.</div>
   </div>
   <div id="shell" role="dialog" aria-label="Service mode">
-    <div class="paper">
-      <div class="clip" aria-hidden="true"></div>
-      <div class="holes" aria-hidden="true"><i></i><i></i></div>
-      <div class="paper-head">
+    <div class="rail" role="tablist" aria-label="Service mode">
+      <button class="tab" id="tab-play" role="tab" data-tab="play" aria-selected="true" aria-controls="pane-play">01 PLAY</button>
+      <button class="tab" id="tab-bench" role="tab" data-tab="bench" aria-selected="false" aria-controls="pane-bench">02 BENCH</button>
+      <button class="tab" id="tab-ledger" role="tab" data-tab="ledger" aria-selected="false" aria-controls="pane-ledger">03 LEDGER</button>
+      <button class="tab" id="tab-config" role="tab" data-tab="config" aria-selected="false" aria-controls="pane-config">04 CONFIG</button>
+    </div>
+    <div class="sheet">
+      <div class="sheet-head">
         <div>
-          <div class="doc-title">UNIT 07 · SERVICE MODE</div>
-          <div class="doc-sub">WORK ORDER · DECK 4 · AUTOMAT</div>
+          <div class="doc-title">UNIT 07 · CHAOS KIOSK</div>
+          <div class="doc-sub">SERVICE DOSSIER · WORK ORDER 4417-A · DECK 4 · AUTOMAT</div>
         </div>
         <div class="wallet">SCRIP <b id="wallet">0</b></div>
       </div>
-      <div class="tabs" role="tablist" aria-label="Service mode">
-        <button class="tab" role="tab" data-tab="play" aria-selected="true" aria-controls="pane-play">01 PLAY</button>
-        <button class="tab" role="tab" data-tab="bench" aria-selected="false" aria-controls="pane-bench">02 BENCH</button>
-        <button class="tab" role="tab" data-tab="ledger" aria-selected="false" aria-controls="pane-ledger">03 LEDGER</button>
-        <button class="tab" role="tab" data-tab="config" aria-selected="false" aria-controls="pane-config">04 CONFIG</button>
-      </div>
       <div class="body">
         <section class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
-          <div class="play-grid">
+          <div class="spread">
             <div>
-              <p class="kicker">VENDING · ATTENDANT DUTY</p>
-              <h1 class="wordmark">CHAOS <em>KIOSK</em></h1>
-              <p class="pitch">Gravity turns every twelve seconds. Drag stock into the machine, strap the rows you cannot afford to lose, and catch what falls. Serve the queue before it gives up on you.</p>
-              <p class="meta">BEST <b id="best">0</b>/9 &nbsp; RUNS <b id="runs">0</b> &nbsp; FITTINGS <b id="fitted">0</b></p>
-              <button id="startRun" class="btn primary">START RUN</button>
-              <p class="hint">MOUSE + KEYBOARD · R RESTARTS A RUN · ESC LEAVES THE REPORT</p>
-              <dl class="controls">
-                <dt>DRAG</dt><dd>move stock · drop on a customer to serve</dd>
-                <dt>CLICK</dt><dd>a falling product to catch it before the glass</dd>
-                <dt>1 2 3</dt><dd>strap or release a shelf</dd>
-              </dl>
+              <figure class="elev">
+                <svg viewBox="0 0 320 300" role="img" aria-label="Front elevation of unit 07 with four numbered callouts">
+                  <g fill="none" stroke="currentColor" stroke-width="1.2">
+                    <rect x="62" y="16" width="152" height="256"/>
+                    <rect x="68" y="24" width="140" height="24"/>
+                    <path d="M68 32h140M68 40h140"/>
+                    <rect x="68" y="56" width="140" height="170"/>
+                    <path d="M72 112h132M72 166h132M72 220h132"/>
+                    <path d="M107 60v162M142 60v162M177 60v162" stroke-opacity=".4"/>
+                    <rect x="52" y="96" width="5" height="10"/><rect x="52" y="118" width="5" height="10"/><rect x="52" y="140" width="5" height="10"/>
+                    <path d="M57 101h5M57 123h5M57 145h5"/>
+                    <rect x="68" y="232" width="140" height="20"/>
+                    <rect x="176" y="29" width="14" height="3"/>
+                    <circle cx="196" cy="31" r="2.4"/>
+                    <path d="M70 272v7M206 272v7"/>
+                  </g>
+                  <g fill="none" stroke="#E3B23C" stroke-width="1">
+                    <path d="M45 34h17M45 122h7M241 150h-33M45 242h17"/>
+                    <circle cx="38" cy="34" r="7"/><circle cx="38" cy="122" r="7"/>
+                    <circle cx="248" cy="150" r="7"/><circle cx="38" cy="242" r="7"/>
+                  </g>
+                  <g fill="#E3B23C" font-family="Archivo, sans-serif" font-size="8" font-weight="700" text-anchor="middle">
+                    <text x="38" y="37">1</text><text x="38" y="125">2</text><text x="248" y="153">3</text><text x="38" y="245">4</text>
+                  </g>
+                  <g fill="none" stroke="currentColor" stroke-width=".8" stroke-opacity=".65">
+                    <path d="M214 16h68M214 272h68" stroke-dasharray="2 2" stroke-opacity=".35"/>
+                    <path d="M282 16v256M278 16h8M278 272h8"/>
+                  </g>
+                  <text transform="rotate(-90 290 144)" x="290" y="144" font-family="Plex, monospace" font-size="6.5" fill="#6E6259">1.6 m</text>
+                  <g fill="none" stroke="currentColor" stroke-width="1">
+                    <path d="M62 291h40M62 287v8M102 287v8"/>
+                  </g>
+                  <text x="108" y="294" font-family="Plex, monospace" font-size="6" fill="#6E6259">1 m</text>
+                </svg>
+                <figcaption><span>FIG. 1 — FRONT ELEVATION</span><span>SCALE 1:12</span></figcaption>
+              </figure>
+              <ol class="callouts">
+                <li><b>1</b><span><em>SHUTTER.</em> Drag stock from the tray onto a customer to serve.</span></li>
+                <li><b>2</b><span><em>LATCHES.</em> Press 1, 2, 3 to strap a row. A strapped row cannot fall.</span></li>
+                <li><b>3</b><span><em>GLASS.</em> Click a falling product before it lands. Each crack is a strike.</span></li>
+                <li><b>4</b><span><em>SERVICE TRAY.</em> The queue. They leave if you make them wait.</span></li>
+              </ol>
+              <p class="keys">KEYS — 1 2 3 LATCH · R RESTART · ESC LEAVE THE REPORT</p>
             </div>
-            <aside class="record">
-              <div class="record-h">SHIFT RECORD</div>
-              <div class="rec-row"><span>SHIFT 1</span><b id="rec1">—</b></div>
-              <div class="rec-row"><span>SHIFT 2</span><b id="rec2">—</b></div>
-              <div class="rec-row"><span>SHIFT 3</span><b id="rec3">—</b></div>
-              <div class="record-h" style="margin-top:18px">NEXT FITTING</div>
-              <div class="rec-row"><span id="nextName">—</span><b id="nextPrice"></b></div>
+            <div class="ticket">
+              <div class="ticket-h"><span>JOB TICKET</span><span>4417-A</span></div>
+              <div class="fld"><span>ATTENDANT</span><span class="dots"></span><b>YOU</b></div>
+              <div class="fld"><span>BEST</span><span class="dots"></span><b><span id="best">0</span> / 9</b></div>
+              <div class="fld"><span>RUNS</span><span class="dots"></span><b id="runs">0</b></div>
+              <div class="fld"><span>FITTINGS</span><span class="dots"></span><b id="fitted">0</b></div>
+              <div class="ticket-sec">SHIFT RECORD</div>
+              <div class="fld"><span>01</span><span class="dots"></span><b class="stars" id="rec1"></b></div>
+              <div class="fld"><span>02</span><span class="dots"></span><b class="stars" id="rec2"></b></div>
+              <div class="fld"><span>03</span><span class="dots"></span><b class="stars" id="rec3"></b></div>
+              <div class="ticket-sec">PARTS ON ORDER</div>
+              <div class="fld"><span id="nextName">—</span><span class="dots"></span><b id="nextPrice"></b></div>
               <div class="bar"><i id="nextBar"></i></div>
-              <div class="record-h" style="margin-top:18px">FITTED</div>
+              <div class="ticket-sec">FITTED</div>
               <div class="fitted-list" id="fittedList">NONE YET</div>
-            </aside>
+              <div class="ticket-sec">LAST RUN</div>
+              <div class="fld"><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
+              <div class="fld"><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
+              <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK</span></button>
+            </div>
           </div>
           <p class="voice" id="shellVoice"></p>
         </section>
@@ -2093,10 +2161,15 @@
   }
 
   function renderPlay() {
-    const star = n => n > 0 ? "★".repeat(n) : "—";
-    document.getElementById("rec1").textContent = star(SAVE.best[0]);
-    document.getElementById("rec2").textContent = star(SAVE.best[1]);
-    document.getElementById("rec3").textContent = star(SAVE.best[2]);
+    const cells = n => [0, 1, 2].map(k => "<i" + (k < n ? ' class="on"' : "") + "></i>").join("");
+    document.getElementById("rec1").innerHTML = cells(SAVE.best[0]);
+    document.getElementById("rec2").innerHTML = cells(SAVE.best[1]);
+    document.getElementById("rec3").innerHTML = cells(SAVE.best[2]);
+    document.getElementById("startLabel").textContent = "OPEN SHIFT " + String(startAt + 1).padStart(2, "0");
+    const last = (SAVE.history || [])[SAVE.history.length - 1];
+    const lastTotal = last && Array.isArray(last.stars) ? last.stars.reduce((a, b) => a + b, 0) : 0;
+    document.getElementById("lastCoins").textContent = last ? "$" + last.coins : "—";
+    document.getElementById("lastStars").innerHTML = cells(lastTotal);
     const left = Object.entries(R.BENCH).filter(([k]) => !SAVE.owned.includes(k));
     const next = left.sort((a, b) => a[1].price - b[1].price)[0];
     const nameEl = document.getElementById("nextName"), priceEl = document.getElementById("nextPrice");
