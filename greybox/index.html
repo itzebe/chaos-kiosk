@@ -68,7 +68,7 @@
   .body.more::after { opacity: 1; }
   .pane:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .pane[hidden] { display: none; }
-  .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: stretch; }
+  .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: start; }
   .elev { margin: 0; }
   .elev svg { display: block; margin: 0 auto; height: clamp(180px, 21vw, 268px); width: auto; max-width: 100%; color: var(--ink); }
   .elev figcaption {
@@ -130,7 +130,7 @@
   .btn:hover:not(:disabled) { background: var(--ink); color: var(--cream); }
   .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .btn:disabled { border-color: #C4B9A4; color: #A29684; cursor: not-allowed; }
-  .hint { color: #6E6259; font-size: clamp(8px, .95vw, 9px); letter-spacing: .12em; margin: 12px 0 0; }
+  .hint { color: #6E6259; font-size: clamp(8px, .95vw, 9px); letter-spacing: .12em; margin: 8px 0 0; }
   .row { display: flex; align-items: flex-end; gap: 10px; padding: 12px 0; border-bottom: 1px solid #D8CFBC; }
   .row:last-of-type { border-bottom: 0; }
   .row > div:first-child { flex: none; }
@@ -159,22 +159,25 @@
   .bar i { display: block; height: 7px; background: #8E3B2C; width: 0; }
   .fitted-list { font-size: clamp(7.5px, .9vw, 8.5px); line-height: 1.7; letter-spacing: .1em; color: #5A5350; }
   .remark {
-    flex: 1; color: #8E3B2C; font-size: clamp(7.5px, .9vw, 9px); letter-spacing: .13em; line-height: 1.65;
+    color: #8E3B2C; font-size: clamp(7.5px, .9vw, 9px); letter-spacing: .13em; line-height: 1.65;
     margin: 2px 9px 9px; padding: 5px 7px; border: 1px dashed #D8CFBC;
     background: repeating-linear-gradient(to bottom, transparent 0 13px, #EDE6D6 13px 14px);
   }
   .remark::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
   .spark-wrap { position: relative; }
   .spark-max { position: absolute; top: -4px; right: 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .14em; color: #6E6259; }
-  .spark { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 62px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
+  .spark { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 50px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
   .spark::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #D8CFBC; }
   .spark i { flex: 1 1 0; background: #C4B9A4; min-height: 2px; }
   .spark i.empty { height: 100%; min-height: 0; background: transparent; border-left: 1px solid #D8CFBC; }
   .spark i.top { background: #8E3B2C; }
-  .hist-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; padding: 5px 0; border-bottom: 1px dotted #C4B9A4; letter-spacing: .08em; }
+  #history { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); column-gap: 22px; }
+  #history > .hist-row:only-child { grid-column: 1 / -1; }
+  .hist-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; padding: 3px 0; border-bottom: 1px dotted #C4B9A4; letter-spacing: .08em; }
   .hist-row b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
   .hist-row span:nth-child(2) { min-width: 74px; }
   @media (max-width: 900px) {
+    #history { grid-auto-flow: row; grid-template-rows: none; }
     .spread { grid-template-columns: 1fr; gap: 14px; }
     .ticket { order: -1; }
     .elev svg { height: 178px; }
@@ -498,7 +501,7 @@
 
   let muted = qp.get("mute") === "1";
   let master = null, masterGain = null, analyser = null, humGain = null, humDucked = false;
-  const HUM_LEVEL = 0.013;
+  const HUM_LEVEL = 0.0055;
 
   function audioGraph() {
     if (!audio) return null;
@@ -506,7 +509,7 @@
       master = audio.createDynamicsCompressor();
       master.threshold.value = -18; master.knee.value = 12; master.ratio.value = 6;
       master.attack.value = 0.004; master.release.value = 0.2;
-      masterGain = audio.createGain(); masterGain.gain.value = 3.5;
+      masterGain = audio.createGain(); masterGain.gain.value = 8;
       master.connect(masterGain); masterGain.connect(audio.destination);
       analyser = audio.createAnalyser(); analyser.fftSize = 2048;
       masterGain.connect(analyser);

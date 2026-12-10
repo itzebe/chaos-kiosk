@@ -239,12 +239,12 @@ test("migrate: a round trip through JSON keeps the save intact", () => {
   assert.deepEqual(back, save);
 });
 
-test("history: each run is logged newest first and capped at ten", () => {
+test("history: each run is logged newest first and capped at twelve", () => {
   let save = R.blankSave();
-  for (let i = 1; i <= 12; i++) save = R.earn(save, i * 10, { best: [1, 1, 1] });
-  assert.equal(save.history.length, 10);
-  assert.equal(save.history[0].coins, 120);
-  assert.equal(save.history[9].coins, 30);
+  for (let i = 1; i <= 20; i++) save = R.earn(save, i * 10, { best: [1, 1, 1] });
+  assert.equal(save.history.length, 12);
+  assert.equal(save.history[0].coins, 200);
+  assert.equal(save.history[11].coins, 90);
   assert.deepEqual(save.history[0].stars, [1, 1, 1]);
 });
 

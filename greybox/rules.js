@@ -157,7 +157,7 @@
       out.owned = [...new Set(raw.owned)].filter(k => Object.prototype.hasOwnProperty.call(BENCH, k));
     }
     if (Array.isArray(raw.history)) {
-      out.history = raw.history.slice(0, 10).map(h => ({
+      out.history = raw.history.slice(0, 12).map(h => ({
         coins: int(h && h.coins, 0, 1e9),
         stars: [0, 1, 2].map(i => int(h && h.stars && h.stars[i], 0, 3))
       }));
@@ -193,7 +193,7 @@
     next.history = [{
       coins: int(coins, 0, 1e9),
       stars: [0, 1, 2].map(i => int(s.best && s.best[i], 0, 3))
-    }].concat(save.history || []).slice(0, 10);
+    }].concat(save.history || []).slice(0, 12);
     return next;
   }
 
