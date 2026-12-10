@@ -14,7 +14,9 @@ customer who wanted that product walks out. Three walkouts and the shift is over
 
 ## Play
 
-Open `greybox/index.html` — from a server **or straight off disk**. There is no
+**https://chaos-kiosk.vercel.app** — no install, no login.
+
+Or open `greybox/index.html` — from a server **or straight off disk**. There is no
 build step, no dependency, and no network request after load.
 
 ```bash
