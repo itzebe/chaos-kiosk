@@ -37,7 +37,7 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - **Dependencies**: none. **Build step**: none.
 - **Network**: none after load. Audio is synthesised at runtime; fonts are local.
 - **Saves**: `localStorage`, degrading to session memory when storage is blocked.
-- **Tests**: `node --test tests/rules.test.js` — 34 tests over the pure rule module.
+- **Tests**: `node --test tests/rules.test.js` — 37 tests over the pure rule module.
 - **Determinism**: `?seed=N` fixes the stock; `?shift=0..2`, `?flip=SEC`, `?len=SEC`, `?blind=1` are QA switches that do not change shipped defaults.
 - **Automation hook**: `window.__kiosk` exposes `pause`, `tick`, `place`, `serveMatch`, `state`, `goShift`, `endShiftNow` for scripted playtests.
 - **Licence**: MIT for code and art; SIL OFL 1.1 for the bundled fonts.
@@ -47,7 +47,7 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - [README.md](https://github.com/itzebe/chaos-kiosk/blob/main/README.md): what it is, how to play, jam compliance table
 - [AGENTS.md](https://github.com/itzebe/chaos-kiosk/blob/main/AGENTS.md): architecture, invariants, how to verify a change
 - [greybox/rules.js](https://github.com/itzebe/chaos-kiosk/blob/main/greybox/rules.js): the pure economy — creep, charge, combo, payout, stars
-- [tests/rules.test.js](https://github.com/itzebe/chaos-kiosk/blob/main/tests/rules.test.js): the 34 tests
+- [tests/rules.test.js](https://github.com/itzebe/chaos-kiosk/blob/main/tests/rules.test.js): the 37 tests
 - [design/chaos-kiosk/BLUEPRINT.md](https://github.com/itzebe/chaos-kiosk/blob/main/design/chaos-kiosk/BLUEPRINT.md): spec, tuning ranges, decision log
 - [design/chaos-kiosk/SUBMISSION.md](https://github.com/itzebe/chaos-kiosk/blob/main/design/chaos-kiosk/SUBMISSION.md): jam page copy and process disclosure
 - [LICENSE](https://github.com/itzebe/chaos-kiosk/blob/main/LICENSE): MIT, with the font licence below it
