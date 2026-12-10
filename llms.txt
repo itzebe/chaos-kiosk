@@ -38,7 +38,7 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - **Network**: none after load. Audio is synthesised at runtime; fonts are local.
 - **Saves**: `localStorage`, degrading to session memory when storage is blocked.
 - **Tests**: `node --test tests/rules.test.js` — 37 tests over the pure rule module.
-- **Dev tools** (not in the build): `tools/verify.mjs` (layout, network, console, live audio), `tools/audio.mjs` (renders every sound offline and measures it), `tools/playbot.mjs` (the scripted player the targets come from), `tools/session.mjs` (reads a human session export), `tools/deploy.mjs` (deploys and verifies the live bytes).
+- **Dev tools** (not in the build): `tools/verify.mjs` (layout, network, console, live audio), `tools/audio.mjs` (renders every sound offline and measures it), `tools/playbot.mjs` (the scripted player the targets come from), `tools/perf.mjs` (frame cost at three viewports; 0.5 ms p50 of a 16.7 ms budget), `tools/session.mjs` (reads a human session export), `tools/deploy.mjs` (deploys and verifies the live bytes).
 - **Determinism**: `?seed=N` fixes the stock; `?shift=0..2`, `?flip=SEC`, `?len=SEC`, `?blind=1` are QA switches that do not change shipped defaults.
 - **Automation hook**: `window.__kiosk` exposes `pause`, `tick`, `place`, `serveMatch`, `state`, `goShift`, `endShiftNow` for scripted playtests.
 - **Licence**: MIT for code and art; SIL OFL 1.1 for the bundled fonts.

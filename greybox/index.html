@@ -2570,6 +2570,9 @@
     pause: () => { paused = true; },
     resume: () => { paused = false; G.last = performance.now(); },
     tick: sec => { const step = 1 / 60; for (let t = 0; t < sec; t += step) update(step); },
+    // One full simulation step plus one render, synchronously — what a frame costs
+    // when nothing is pacing it. Pause the loop first or you step twice.
+    frame: (dt) => { const step = dt || 1 / 60; update(step); draw(); },
     strapShelf: s => { if (!G.strapped[s]) toggleStrap(s); },
     setCharge: v => { G.charge = Math.max(0, Math.min(R.CAP, v)); },
     pickUpgrade: i => { if (G.pick && G.pick[i]) applyUpgrade(G.pick[i]); },
