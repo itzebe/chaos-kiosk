@@ -109,14 +109,14 @@ Checked against the [OpenGame rules](https://opengame.io/rules), not asserted:
 | Requirement | Status |
 |---|---|
 | Static files, `index.html` at the root of the build folder | `greybox/` is the build folder; `greybox/index.html` is the entry |
-| Browser-native, no download, no plugin | plain HTML/CSS/JS, 4 files, no build step |
+| Browser-native, no download, no plugin | plain HTML, CSS and JS — 6 files, none generated, no build step |
 | Any engine with a web export | custom engine, declared above and in `llms.txt` |
 | No payments, crypto, sign-in, email wall, ads or tracking | none in the build |
 | No API key in the build | no keys, no tokens, no third-party script |
 | No external requests | verified in headless Chromium: 0 requests off-origin |
-| Works at every size, responds to resize | verified at 1024×600, 1280×800, 1366×650, 1366×768, 1440×900 — 0 overflow, every page |
+| Works at every size, responds to resize | verified at 1024×600, 1280×800, 1366×650, 1440×900, 1920×1080 — 0 overflow on every page, and the canvas re-sizes with the window |
 | Fonts licensed for browser use and served to players | Archivo and IBM Plex Mono, SIL OFL 1.1; licence travels in `greybox/fonts/OFL.txt` |
-| Built during the jam | built 9–18 Dec 2026; the git history is the record |
+| Built during the jam | first commit 10 Dec 2026, jam closes 18 Dec 2026; the git history is the record |
 
 ## Credits
 
