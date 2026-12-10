@@ -49,7 +49,7 @@
   .tab[aria-selected="true"]::before, .tab[aria-selected="true"]::after { background: #B9AE99; }
   .tab:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
   .sheet {
-    position: relative; z-index: 1; flex: 1; min-width: 0; display: flex; flex-direction: column;
+    position: relative; z-index: 1; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
     background: var(--cream); color: var(--ink); box-shadow: 0 18px 36px rgba(0, 0, 0, .6);
   }
   .sheet-head { display: flex; align-items: flex-start; gap: 16px; padding: 13px 22px 9px; border-bottom: 2px solid var(--ink); }
@@ -60,8 +60,8 @@
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.1vw, 11px); letter-spacing: .12em;
     box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
   }
-  .body { flex: 1; overflow: auto; padding: 13px 22px 2px; display: flex; flex-direction: column; }
-  .pane:not([hidden]) { flex: 1; display: flex; flex-direction: column; }
+  .body { flex: 1; min-height: 0; overflow: auto; padding: 13px 22px 2px; display: flex; flex-direction: column; }
+  .pane:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .pane[hidden] { display: none; }
   .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: stretch; }
   .elev { margin: 0; }
@@ -77,6 +77,13 @@
     display: grid; place-items: center; font-family: "Archivo", ui-sans-serif, sans-serif; font-size: 7.5px;
   }
   .callouts em { font-style: normal; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; letter-spacing: .1em; color: var(--ink); }
+  .tgt { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px dotted #C4B9A4; }
+  .tgt div { padding: 3px 9px 5px; border-left: 1px solid #D8CFBC; }
+  .tgt div:first-child { border-left: 0; }
+  .ticket .fld:last-of-type { border-bottom: 0; padding-bottom: 7px; }
+  .tgt b { display: block; font-family: "Plex", ui-monospace, monospace; font-weight: 500; font-size: 7px; letter-spacing: .16em; color: #6E6259; }
+  .tgt span { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(11px, 1.25vw, 13px); }
+  .spark-cap { margin: -6px 0 10px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .18em; color: #6E6259; }
   .keys { margin: 9px 0 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .16em; color: #6E6259; }
   .ticket { border: 1px solid var(--ink); display: flex; flex-direction: column; min-width: 0; }
   .ticket-h {
@@ -84,7 +91,7 @@
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 8px; letter-spacing: .22em;
   }
   .fld {
-    display: flex; align-items: baseline; gap: 6px; padding: 4px 9px;
+    display: flex; align-items: baseline; gap: 6px; padding: 3px 9px;
     font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .1em; color: #5A5350;
     border-bottom: 1px dotted #C4B9A4;
   }
@@ -93,7 +100,7 @@
   .stars { display: flex; gap: 3px; }
   .stars i { width: 9px; height: 9px; border: 1px solid #8E8270; }
   .stars i.on { background: #8E3B2C; border-color: #8E3B2C; }
-  .ticket-sec { padding: 6px 9px 2px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .22em; color: #6E6259; }
+  .ticket-sec { padding: 5px 9px 1px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .22em; color: #6E6259; }
   .ticket .bar { margin: 0 9px 7px; }
   .ticket .fitted-list { padding: 0 9px 6px; }
   .stub {
@@ -151,15 +158,19 @@
   }
   .voice::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
   .spark { display: flex; align-items: flex-end; gap: 6px; height: 62px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
-  .spark i { flex: 1 1 0; max-width: 46px; background: #C4B9A4; min-height: 2px; }
+  .spark i { flex: 1 1 0; background: #C4B9A4; min-height: 2px; }
+  .spark i.empty { height: 100%; min-height: 0; background: transparent; border-left: 1px solid #E4DCCD; }
   .spark i.top { background: #8E3B2C; }
   .hist-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; padding: 5px 0; border-bottom: 1px dotted #C4B9A4; letter-spacing: .08em; }
   .hist-row b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
   .hist-row span:nth-child(2) { min-width: 74px; }
   @media (max-width: 900px) {
-    .spread { grid-template-columns: 1fr; gap: 16px; }
-    .elev svg { height: 232px; }
+    .spread { grid-template-columns: 1fr; gap: 14px; }
+    .ticket { order: -1; }
+    .elev svg { height: 178px; }
     .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fld { padding: 3px 9px; }
+    .stub { position: sticky; bottom: 0; background: var(--cream); box-shadow: 0 -7px 12px -7px rgba(23, 25, 26, .3); }
   }
   @media (max-width: 720px) {
     #shell { position: fixed; inset: 0; padding: 6px; border: 0; }
@@ -267,6 +278,12 @@
               <div class="fld"><span>BEST</span><span class="dots"></span><b><span id="best">0</span> / 9</b></div>
               <div class="fld"><span>RUNS</span><span class="dots"></span><b id="runs">0</b></div>
               <div class="fld"><span>FITTINGS</span><span class="dots"></span><b id="fitted">0</b></div>
+              <div class="ticket-sec" id="tgtHead">TARGET · SHIFT 01</div>
+              <div class="tgt">
+                <div><b>1 ★</b><span id="t1">—</span></div>
+                <div><b>2 ★</b><span id="t2">—</span></div>
+                <div><b>3 ★</b><span id="t3">—</span></div>
+              </div>
               <div class="ticket-sec">SHIFT RECORD</div>
               <div class="fld"><span>01</span><span class="dots"></span><b class="stars" id="rec1"></b></div>
               <div class="fld"><span>02</span><span class="dots"></span><b class="stars" id="rec2"></b></div>
@@ -296,6 +313,7 @@
           <dl class="ledger" id="ledger"></dl>
           <div class="record-h" style="margin-top:24px">LAST RUNS · SCRIP BANKED</div>
           <div class="spark" id="spark" aria-hidden="true"></div>
+          <p class="spark-cap">SCRIP PER RUN · NEWEST LEFT · LAST 12</p>
           <div id="history"></div>
           <p class="hint" id="ledgerVerdict"></p>
           <p class="hint" id="ledgerNote"></p>
@@ -2168,6 +2186,11 @@
     document.getElementById("startLabel").textContent = "OPEN SHIFT " + String(startAt + 1).padStart(2, "0");
     const last = (SAVE.history || [])[SAVE.history.length - 1];
     const lastTotal = last && Array.isArray(last.stars) ? last.stars.reduce((a, b) => a + b, 0) : 0;
+    const cfg = SHIFTS[Math.min(startAt, SHIFTS.length - 1)];
+    document.getElementById("tgtHead").textContent = "TARGET · SHIFT " + String(startAt + 1).padStart(2, "0");
+    document.getElementById("t1").textContent = "$" + cfg.win;
+    document.getElementById("t2").textContent = "$" + cfg.two;
+    document.getElementById("t3").textContent = "$" + cfg.three;
     document.getElementById("lastCoins").textContent = last ? "$" + last.coins : "—";
     document.getElementById("lastStars").innerHTML = cells(lastTotal);
     const left = Object.entries(R.BENCH).filter(([k]) => !SAVE.owned.includes(k));
@@ -2212,10 +2235,15 @@
       return;
     }
     const max = Math.max(...hist.map(h => h.coins), 1);
-    for (let i = hist.length - 1; i >= 0; i--) {
+    const slots = 12, recent = hist.slice(-slots).reverse();
+    for (let i = 0; i < slots; i++) {
       const bar = document.createElement("i");
-      bar.style.height = Math.max(3, Math.round(hist[i].coins / max * 60)) + "px";
-      if (i === 0) bar.className = "top";
+      const h = recent[i];
+      if (!h) { bar.className = "empty"; }
+      else {
+        bar.style.height = Math.max(3, Math.round(h.coins / max * 60)) + "px";
+        if (i === 0) bar.className = "top";
+      }
       spark.append(bar);
     }
     hist.forEach((h, i) => {
