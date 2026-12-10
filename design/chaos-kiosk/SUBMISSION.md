@@ -21,6 +21,10 @@ over, and every product you fail to secure is a customer walking out.
 > everything loose slides. Strap the shelves, serve the queue, keep the glass
 > intact for three shifts.
 
+**Play:** https://chaos-kiosk.vercel.app
+
+**Source:** https://github.com/itzebe/chaos-kiosk
+
 **Cover:** `greybox/assets/cover.png`, 1200 × 630.
 
 **Controls:** mouse to drag stock, `1`–`3` or click the latch plate to strap a
