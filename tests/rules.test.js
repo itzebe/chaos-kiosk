@@ -116,6 +116,28 @@ test("a row that cannot pay pops and is not protected", () => {
   assert.deepEqual(a.strapped, [true, false, false]);
 });
 
+test("the delivery sends what is missing up to the fill line, never more than four", () => {
+  assert.equal(R.fillCount(10, 10, 4), 0);
+  assert.equal(R.fillCount(3, 10, 4), 4);
+  assert.equal(R.fillCount(0, 8, 4), 4);
+  assert.equal(R.fillCount(7, 9, 4), 2);
+  assert.equal(R.fillCount(12, 8, 4), 0, "a shelf over its fill line is not emptied");
+});
+
+test("the queue asks for stock the machine can vend", () => {
+  const pool = ["cola", "chips", "water", "tonic"];
+  for (const r of [0, 0.2, 0.5, 0.8, 0.999]) {
+    assert.ok(["water", "tonic"].includes(R.askType(pool, ["water", "tonic"], r)));
+  }
+});
+
+test("a shelf with one kind left falls back to any kind", () => {
+  const pool = ["cola", "chips", "water", "tonic"];
+  const seen = new Set([0, 0.3, 0.6, 0.9].map(r => R.askType(pool, ["tonic"], r)));
+  assert.ok(seen.size > 1, "a nearly empty shelf still sends people in for what is not there");
+  for (const t of seen) assert.ok(pool.includes(t));
+});
+
 test("a single row is sustainable, two rows are a burst", () => {
   let charge = 100;
   let fired = 0;

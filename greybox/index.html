@@ -94,6 +94,14 @@
   .tgt span { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(11px, 1.25vw, 13px); }
   .spark-cap { margin: -6px 0 10px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .18em; color: #6E6259; }
   .keys { margin: 9px 0 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .16em; color: #6E6259; }
+  /* the play sheet fills its frame: the keys line sits on the bottom margin and
+     the ticket runs the full height, so a taller window shows a taller page
+     instead of a band of bare paper */
+  #pane-play:not([hidden]) { flex: 1; display: flex; flex-direction: column; }
+  #pane-play .spread { flex: 1; align-items: stretch; }
+  #pane-play .spread > div:first-child { display: flex; flex-direction: column; }
+  #pane-play .keys { margin-top: auto; }
+  #pane-play .ticket .remark { flex: 1; }
   .ticket { border: 1px solid var(--ink); display: flex; flex-direction: column; min-width: 0; }
   .ticket-h {
     background: var(--ink); color: var(--cream); padding: 5px 9px; display: flex; justify-content: space-between;
@@ -397,9 +405,9 @@
   const startAt = Math.min(2, Math.max(0, Number(qp.get("shift")) || 0));
 
   const SHIFTS = [
-    { n: 1, len: 45, flip: 11, spawn: 6.5, pat: 14, restock: 3, win: 40, two: 72, three: 100 },
-    { n: 2, len: 50, flip: 10, spawn: 5.5, pat: 13, restock: 2, win: 46, two: 70, three: 92 },
-    { n: 3, len: 55, flip: 9,  spawn: 5,   pat: 12, restock: 1, win: 50, two: 74, three: 96 }
+    { n: 1, len: 45, flip: 11, spawn: 6.5, pat: 14, fill: 10, win: 130, two: 185, three: 210 },
+    { n: 2, len: 50, flip: 10, spawn: 5.5, pat: 13, fill: 9,  win: 135, two: 190, three: 215 },
+    { n: 3, len: 55, flip: 9,  spawn: 5,   pat: 12, fill: 8,  win: 180, two: 230, three: 260 }
   ];
   const UPGRADES = {
     cap:    { name: "HEAVIER CLAMPS",   desc: "+30 clamp charge" },
@@ -462,7 +470,7 @@
       cracked: [0, 1, 2].map(() => [false, false, false, false]),
       run: { coins: 0, serves: 0, catches: 0, walkouts: 0 }, earned: 0, credited: false,
       combo: { count: 0, window: 0 }, maxCombo: 0, comboPop: 0, flipWalkout: false,
-      overdrive: false, caught: 0, spawnEvery: 6.5, patience: 14, restock: 2, cursor: "",
+      overdrive: false, caught: 0, spawnEvery: 6.5, patience: 14, fill: 10, cursor: "",
       voice: { key: "", text: "", shown: 0, hold: 0, queue: [], pick: 0, cool: 0 },
       face: 0,
       shake: 0, spawnIn: 2, events: [], frameMs: 0, last: 0, acc: 0, started: false,
@@ -568,7 +576,9 @@
       o.type = type || "square";
       o.frequency.setValueAtTime(freq, t);
       if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-      g.gain.setValueAtTime(gain || 0.03, t);
+      // a step from silence to full gain in one sample is a click; 3 ms is not
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain || 0.03, t + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g); g.connect(audioGraph() || audio.destination);
       o.start(t); o.stop(t + dur + 0.02);
@@ -588,7 +598,8 @@
       src.buffer = noiseBuf;
       bp.type = "bandpass"; bp.frequency.value = freq || 1800; bp.Q.value = q || 0.8;
       const t = audio.currentTime;
-      g.gain.setValueAtTime(gain || 0.06, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain || 0.06, t + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       src.connect(bp); bp.connect(g); g.connect(audioGraph() || audio.destination);
       src.start(t); src.stop(t + dur);
@@ -684,7 +695,7 @@
     G.spawnIn = 2; G.glass = G.glassUp ? 1 : 0;
     G.overdrive = false; G.caught = 0; G.hintCatch = i === 0;
     G.tut = (i === 0 && SAVE.runs === 0) ? [1.2, 6.5, 12.5] : null;
-    G.spawnEvery = sh.spawn; G.patience = sh.pat; G.restock = sh.restock;
+    G.spawnEvery = sh.spawn; G.patience = sh.pat; G.fill = sh.fill;
 
     const types = Object.keys(TYPES);
     const bag = [];
@@ -713,9 +724,7 @@
     const pool = Object.keys(TYPES);
     if (!type) {
       const have = pool.filter(t => G.items.some(i => i.type === t && i.state === "slot"));
-      type = have.length && Math.random() < 0.72
-        ? have[(Math.random() * have.length) | 0]
-        : pool[(Math.random() * pool.length) | 0];
+      type = R.askType(pool, have);
     }
     G.customers.push({
       id: ++uid, type: type || pool[(Math.random() * pool.length) | 0],
@@ -734,7 +743,7 @@
     noise(0.22, 0.05, 700, 0.6);
     motif(G.overdrive ? 147 : 196);
 
-    if (G.gravity === "down") { restock(G.restock); return; }
+    if (G.gravity === "down") { topUp(); return; }
 
     const armed = R.armClamps(G.charge, G.strapped, R.CLAMP_COST);
     G.charge = armed.charge;
@@ -755,6 +764,16 @@
         it.fromX = it.x; it.toX = slotCenter(s, mv.to, it.type).x;
       }
     }
+    topUp();
+  }
+
+  // Supply is a background, not a lottery: every turn of the drum sends whatever
+  // is missing up to the shift's fill line, so a customer can be served by skill
+  // and a shelf that runs dry is a consequence of falling stock, not of chance.
+  function topUp() {
+    const have = G.items.filter(i => i.state === "slot" || i.state === "sliding").length;
+    const n = R.fillCount(have, G.fill, 4);
+    if (n > 0) restock(n);
   }
 
   function restock(n) {
@@ -765,10 +784,15 @@
       }
     }
     const types = Object.keys(TYPES);
+    // the supplier sends what the shelf is short of, so a whole product type
+    // cannot go missing by chance and strand the queue
+    const shortOf = t => 1 / (1 + G.items.filter(i => i.type === t).length);
     for (let i = 0; i < n && empty.length; i++) {
       const k = (Math.random() * empty.length) | 0;
       const spot = empty.splice(k, 1)[0];
-      const type = types[(Math.random() * types.length) | 0];
+      const total = types.reduce((a, t) => a + shortOf(t), 0);
+      let roll = Math.random() * total, type = types[types.length - 1];
+      for (const t of types) { roll -= shortOf(t); if (roll <= 0) { type = t; break; } }
       const it = makeItem(type, spot.s, spot.c);
       it.alpha = 0.15;
       G.items.push(it);

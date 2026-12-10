@@ -18,7 +18,7 @@ describes what runs, what must not break, and how to prove a change works.
 ## Commands
 
 ```bash
-node --test tests/rules.test.js      # 34 tests, must stay green
+node --test tests/rules.test.js      # 37 tests, must stay green
 python3 -m http.server 8000            # serve the repo, open /greybox/
 node tools/verify.mjs                  # optional browser checks (see below)
 ```
@@ -50,7 +50,7 @@ bottom in the order it is described here.
 4. **No build step and no dependencies.** If a change needs a bundler, it is the
    wrong change.
 5. **`rules.js` stays pure.** No DOM, no timers, no storage. That is what makes
-   the economy testable and what the 34 tests cover.
+   the economy testable and what the 37 tests cover.
 6. **One `h1`** (`CHAOS KIOSK` in the masthead). Headings stay in order.
 7. **Nothing is hidden on a small screen that a player needs**, and the tear-off
    stays reachable at every size.
@@ -83,6 +83,27 @@ ink, one oxide accent, one perforation. Keep it.
 
 `tools/verify.mjs` automates 2–5 if `puppeteer-core` and a Chromium binary are
 available on the machine. It is dev-only and is not part of the build.
+
+## Re-measuring the star targets
+
+The `win` / `two` / `three` columns in `SHIFTS` are measured, not chosen. Any
+change to pacing, patience, payout or supply invalidates them. To re-measure:
+
+1. `k.pause()`, then dispatch **real** `pointerdown` / `pointerup` / `keydown`
+   events at canvas coordinates (`getBoundingClientRect` → 960×600 space). Never
+   call `serve()` or `dropAt()` directly: that deletes the cost of playing.
+2. Charge the player for every action — a reaction time before the action and a
+   drag time during which no other action can start.
+3. Run full three-shift campaigns with the upgrade draft taken, at four skill
+   levels (slow / average / good / fast). 24 shifts per level is the smallest
+   sample that has held up so far.
+4. Place `win` at about the 25th percentile of pooled coins for that shift, `two`
+   at the 55th, `three` at the 85th. 3★ also requires no walkout, so check that
+   clean shifts happen at a sane rate (currently 3/18 slow, 14/18 good).
+5. Record the numbers in `README.md` and `design/chaos-kiosk/PLAYTEST.md`.
+
+If a walkout is not the player's fault — the wanted kind was not on the shelf —
+the fix belongs in `rules.js#askType` / `rules.js#fillCount`, not in the targets.
 
 ## Scripted playtesting
 

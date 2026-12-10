@@ -201,6 +201,27 @@
     return (save.best || []).reduce((a, b) => a + b, 0);
   }
 
+  /**
+   * How much the delivery sends this flip: whatever is missing up to the
+   * shift's fill line, no more than `cap` in one go. Never negative.
+   */
+  function fillCount(stocked, fill, cap) {
+    return Math.min(cap, Math.max(0, int(fill, 0, 12) - int(stocked, 0, 12)));
+  }
+
+  /**
+   * The type the next customer asks for. The queue asks for what the machine
+   * can vend: with two or more kinds on the shelf the pick is always one of
+   * them, so a customer is never stranded by chance. A thin shelf falls back
+   * to any type.
+   */
+  function askType(pool, inStock, rnd) {
+    const r = typeof rnd === "number" ? rnd : Math.random();
+    const stocked = Array.isArray(inStock) ? inStock.filter(t => pool.includes(t)) : [];
+    const from = stocked.length >= 2 ? stocked : pool;
+    return from[Math.min(from.length - 1, Math.floor(r * from.length))];
+  }
+
   function payout(value, patienceFrac, multiplier) {
     const p = Math.max(0, Math.min(1, patienceFrac));
     return Math.round(value * (0.5 + 0.5 * p) * multiplier);
@@ -220,6 +241,8 @@
     comboStep,
     comboMultiplier,
     starsFor,
+    fillCount,
+    askType,
     payout,
     COMBO_STEPS,
     CLAMP_COST,

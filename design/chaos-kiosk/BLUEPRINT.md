@@ -67,13 +67,19 @@ opening is wrong.
 | 10 s | **Flip.** Unstrapped shelves creep one cell; edge items fall | Watches, reacts |
 | 10–12 s | Fallen item shatters, its slot cracks, a waiting customer may storm off | Feels the cost |
 | 12–20 s | Serve the queue; combo climbs | Serves fast |
-| 22 s | Rest flip: delivery arrives, clamps recharge | Rearranges, restocks a cracked slot if it can |
+| 22 s | Rest flip: the delivery tops the shelf up to the shift's fill line, clamps recharge | Rearranges, restocks a cracked slot if it can |
 | 34 s | Flip again | Re-plans |
 | 45 s | Shift ends, score screen, one upgrade | Chooses |
 
 A 45–55 s shift holds two dangerous flips and one delivery; a 60–90 s shift holds
 three or more. **Rule: every shift has at least two dangerous flips and one
 delivery, and no more than 30 s without a flip.**
+
+Every turn of the drum tops the shelf back up to the shift's fill line (10, 9, 8
+items, at most four a flip), and the queue only asks for a kind the shelf can vend
+while two or more kinds remain. Supply was measured, not assumed: with restock
+only on the rest flip the shelf ran dry and walkouts were a die roll (see
+`PLAYTEST.md`). Scarcity now follows from what the player drops.
 
 ---
 

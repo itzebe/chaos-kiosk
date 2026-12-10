@@ -14,6 +14,8 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - Three shifts of 45, 50 and 55 seconds. Gravity cycles down, left, down, right; anything unstrapped slides one slot and falls.
 - The clamp that holds the shelves runs on a charge: strapping everything drains it, strapping nothing cracks the glass.
 - Falling products can be caught mid-air for clamp charge. Cracked glass will not hold stock, and the customer who wanted it walks out.
+- Stock is a background, not a lottery: every turn of the drum delivers whatever is missing up to the shift's fill line (10 / 9 / 8 items), and the queue asks for a kind the shelf can vend unless fewer than two kinds are left.
+- Each shift scores 0–3 stars against three measured money targets (1★ / 2★ / 3★; 3★ also needs no walkout). Targets come from a scripted player, not from guessing: $130/185/210, $135/190/215, $180/230/260.
 - Between shifts you draft one of two permanent fittings: heavier clamp, faster refill, third rail, reinforced glass, longer combo window, +20% per sale.
 - Runs pay scrip; scrip buys fittings; fittings change how the next run plays. Stars per shift, a twelve-run ledger and a saved wallet persist in `localStorage`.
 - The machine talks: a DOT-matrix log types its opinion of what you just did, and the dial dilates when you catch and squashes when glass cracks.

@@ -144,3 +144,58 @@ competent play completes it with 7–8 customers served. If a human lands below 
 Three non-gamers and one veteran is directional evidence, not statistics. It can
 kill a bad idea and catch a broken first minute; it cannot prove the game is fun
 for an hour. That question needs the content pass.
+
+## Calibration run, 10 December 2026 (after the supply fix)
+
+The star targets had been set by eye. This pass replaced them with numbers taken
+from a scripted player driving the real canvas.
+
+Method: a bot dispatches real `pointerdown` / `pointerup` / `keydown` events at
+canvas coordinates with a few pixels of jitter, pays a modelled reaction time and
+drag time for every action, cannot act during a drag, and makes a mistake at a
+stated rate (serve the wrong customer, strap the wrong row). Four skill levels:
+
+| Skill | Reaction | Drag | Mistake rate |
+|---|---|---|---|
+| slow | 700 ms | 1.15 s | 20% |
+| average | 500 ms | 0.85 s | 13% |
+| good | 320 ms | 0.66 s | 6% |
+| fast | 180 ms | 0.42 s | 2% |
+
+24 shifts per skill level, full three-shift campaigns with both upgrades taken by
+preference (third rail → heavier clamps → reinforced glass → fast charge → combo).
+
+**What it found.** Before the fix, every walkout was a stock-out: the shelf held
+0–6 items when the customer left, and `hadType` was false in 100% of sampled
+walkouts. The player had no lever over stock, so strikes — and the three-strike
+end — were partly a die roll. Two rules changed in response:
+
+- every turn of the drum tops the shelf back up to a fill line (10 / 9 / 8 items,
+  at most four a flip), instead of 1–3 items on the rest flip only;
+- the queue asks for a kind the shelf can vend while two or more kinds remain.
+
+**After the fix** (24 shifts per level, one draw):
+
+| Skill | Shift 1 | Shift 2 | Shift 3 |
+|---|---|---|---|
+| slow | $80 | $90 | $165 |
+| average | $146 | $201 | $194 |
+| good | $208 | $212 | $237 |
+| fast | $192 | $214 | $229 |
+
+Walkouts after the fix are almost all *fair*: the wanted stock was on the shelf
+and the player was too slow — 53 of 56 sampled, and 25 of 25 at the slow level.
+Clean shifts (no walkout) are 3 of 18 at slow, 9 at average, 12 at fast and 14 at
+good: the "no walkout" star is earned by playing well, not drawn.
+
+Targets were then placed on the pooled distribution at roughly the 25th, 55th and
+85th percentile, with 3★ also requiring a clean shift: **$130/$185/$210,
+$135/$190/$215, $180/$230/$260**. 3★ lands at 21% / 33% / 12% of the shifts
+measured here (and at 2–3 of 6 for the good level alone, per shift). That is the
+intent: a run that is both profitable and clean should be earned, not automatic.
+
+**Honest limits of this method.** The bot aims perfectly and never misreads the
+UI; its only handicaps are reaction, travel time and a mistake rate. It is a model
+of a player, not a player. It cannot say whether the game is *fun*, only whether
+the bars sit where the code makes them reachable.
+

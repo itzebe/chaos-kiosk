@@ -23,6 +23,11 @@ everything and the clamp dies; strap nothing and the glass does.
    clamp charge, but it saves the slot and the stock.
 4. **Survive three shifts** (45 / 50 / 55 s). Three walkouts and the shift ends.
 
+The machine keeps its own stock honest: every turn of the drum sends back
+whatever is missing up to that shift's fill line, and a customer asks for a kind
+the shelf can actually vend unless the shelf has almost run dry. Scarcity follows
+from what you drop, not from a die roll.
+
 Then spend the scrip on permanent fittings and go again.
 
 ## Controls
@@ -94,13 +99,34 @@ Machine-readable facts:
 ## Tests
 
 ```bash
-node --test tests/rules.test.js    # 34 pass, 0 fail
+node --test tests/rules.test.js    # 37 pass, 0 fail
 ```
 
 The rule module is pure, so the tests run in Node with no browser and no shim.
 Browser behaviour — layout, input, audio level, frame timing, zero external
 requests — is checked against headless Chromium; see [`AGENTS.md`](AGENTS.md) for
 the exact recipes.
+
+## How the stars are set
+
+The three targets per shift are measured, not guessed. A scripted player drives
+the real canvas with real pointer and key events — no state injection — while
+paying a modelled reaction time and drag time per action and making mistakes at a
+stated rate. Four skill levels play 24 shifts each; the bars are placed on the
+resulting distribution (1★ ≈ 25th percentile, 2★ ≈ 55th, 3★ ≈ 85th, and 3★ also
+demands a shift with no walkout).
+
+| Shift | 1★ | 2★ | 3★ | good play scores | 3★ share, all shifts |
+|---|---|---|---|---|---|
+| 01 | $130 | $185 | $210 | $208 | ~20% of shifts |
+| 02 | $135 | $190 | $215 | $212 | ~30% |
+| 03 | $180 | $230 | $260 | $237 | ~15% |
+
+Measured on 24 shifts per skill level, December 2026, across four modelled
+players. A slow player scores $80–165, a fast one $190–260, so the bar is a skill
+bar and not a dice roll. The
+numbers are the shipped `SHIFTS` table in `greybox/index.html`; `AGENTS.md`
+carries the recipe to re-measure them after any balance change.
 
 ## Jam compliance
 
