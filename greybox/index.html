@@ -2252,6 +2252,14 @@
     const list = document.getElementById("history");
     spark.innerHTML = ""; list.innerHTML = "";
     if (!hist.length) {
+      for (let i = 0; i < 12; i++) {
+        const slot = document.createElement("i");
+        slot.className = "empty";
+        spark.append(slot);
+      }
+      document.getElementById("sparkMax").textContent = "";
+      document.getElementById("calib").textContent =
+        "FIRST STAR $" + SHIFTS[0].win + " — THE BAR IS SET. THE STOCK IS NOT.";
       list.innerHTML = '<div class="hist-row"><span>—</span><span>NO RUNS YET</span><span></span></div>';
       return;
     }
