@@ -4,7 +4,7 @@
 > clamp charge with a 25-per-row flip cost (M3), a fall cracks its slot and can
 > cost one customer (M4), a 4 s serve combo (M6), and a two-item delivery on rest
 > flips (M8). The input model, grid geometry, state machine and test script below
-> still hold. Pure rules live in `greybox/rules.js`, tested by `rules.test.js`.
+> still hold. Pure rules live in `greybox/rules.js`, tested by `tests/rules.test.js`.
 
 Purpose: prove the feel in one day, before art, sound or content. If the grey box
 is not fun to poke, the idea is wrong and no amount of polish saves it.

@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const R = require("./rules.js");
+const R = require("../greybox/rules.js");
 
 const A = { id: "a" }, B = { id: "b" }, C = { id: "c" }, D = { id: "d" };
 const N = [false, false, false, false];

@@ -86,7 +86,7 @@ Machine-readable facts:
   "dependencies": "none",
   "network": "none after load",
   "storage": "localStorage (optional, degrades to session memory)",
-  "tests": "node --test greybox/rules.test.js",
+  "tests": "node --test tests/rules.test.js",
   "license": "MIT (code and art), SIL OFL 1.1 (bundled fonts)"
 }
 ```
@@ -94,7 +94,7 @@ Machine-readable facts:
 ## Tests
 
 ```bash
-node --test greybox/rules.test.js    # 34 pass, 0 fail
+node --test tests/rules.test.js    # 34 pass, 0 fail
 ```
 
 The rule module is pure, so the tests run in Node with no browser and no shim.

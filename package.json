@@ -6,7 +6,7 @@
   "homepage": "https://chaos-kiosk.vercel.app",
   "repository": { "type": "git", "url": "https://github.com/itzebe/chaos-kiosk.git" },
   "scripts": {
-    "test": "node --test greybox/rules.test.js",
+    "test": "node --test tests/rules.test.js",
     "serve": "python3 -m http.server 8000",
     "verify": "node tools/verify.mjs"
   },
