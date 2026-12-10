@@ -47,6 +47,11 @@ but it is meant for a mouse and a keyboard.
   the plan and the catch is the emergency.
 - **Overdrive**: at 68 % of every shift the machine speeds up, the queue tightens
   and the klaxon goes.
+- **The kiosk talks.** A DOT-matrix shift log types out the machine's opinion of
+  what you just did — catches, cracks, walkouts, combos, the ten-second warning —
+  and gives you a verdict on your star total. The dial is its face: it dilates
+  when you catch, squashes when glass cracks. Each flip plays a four-note motif
+  that sours in overdrive.
 - A charge economy: straps cost charge, charge refills on a delay, an empty clamp
   releases every strap at once.
 - Customers with patience, combo payouts (×1.2 → ×2.0, six-second window),

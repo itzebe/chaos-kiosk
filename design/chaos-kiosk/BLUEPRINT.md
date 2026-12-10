@@ -1,7 +1,6 @@
 # Chaos Kiosk — Blueprint
 
-> **Version:** 1.0.6 · **Status:** Playability pass shipped (catch, overdrive,
-> per-shift pacing, scaled star bars) · **Owner:** the builder
+> **Version:** 1.0.7 · **Status:** Character pass shipped — the kiosk speaks · **Owner:** the builder
 > **Authority:** this file is the single source of truth for the game. Code,
 > art, copy and the pitch follow it. Where this file and any other document
 > disagree, this file wins and the other document is corrected.
@@ -156,6 +155,26 @@ At 68 % of every shift the machine speeds up: flip interval × 0.7 (floor 5.5 s)
 the next flip pulled in, the customer queue tightened. Announced with a klaxon,
 a flashing OVERDRIVE strip and a shake. This is the per-shift spike that the
 flat 45/50/55 s lengths never produced.
+
+### M7c. The kiosk speaks — shipped in v1.0.7
+
+The machine is a character. A DOT-matrix **SHIFT LOG** sits under the customer
+queue and types out one deadpan line at a time (46 chars/s, 2.4 s hold, then
+the next from a queue of two). Lines are event-driven: shift start, catch,
+missed catch, crack, second crack, walkout, three-in-a-row, five-in-a-row,
+overdrive, dry clamp, glass saved, first strap, ten seconds left, and the shift
+report. Arrays of variants rotate so the same line does not repeat back to back.
+
+Priority rules: overdrive, second crack, missed catch and ten-seconds pre-empt a
+line in progress; everything else waits in the queue and is dropped rather than
+stacked. A 1.4 s cooldown stops the log from chattering during a fast serve run.
+`prefers-reduced-motion` shows lines instantly instead of typing them.
+
+The dial doubles as the machine's face: it dilates on a catch and squashes on a
+crack. Each flip plays a four-note motif (0-7-3-10 semitones from 196 Hz) that
+transposes down to 147 Hz in overdrive, so the same figure sours when the
+machine overheats. The run report ends with the machine's verdict on your total
+stars. None of this is required to play; it is the game's voice.
 
 ### M8. Delivery on rest flips
 
@@ -487,6 +506,17 @@ Measured: catches 34 → 25, cracks 0 → 1 per 30 shifts. (v1.0.6)
 **D20 — Combo was dead code.** The window was 4 s and customers spawn every 6 s,
 so no chain past two was possible and the multiplier never exceeded ×1.2. Window
 is 6 s; chains of five (×2.0) now occur in every measured shift. (v1.0.6)
+
+**D21 — Personality is the cheapest memorable thing.** A jam judge sees a
+competent grey machine and forgets it. The same machine with opinions is
+retellable in one sentence. The shift log costs no assets, no TTS and no
+external requests, teaches the mechanics by commenting on them, and gives the
+demo its voice inside the first ten seconds. (v1.0.7)
+
+**D22 — The motif replaces the flip blip.** A single 0.16 s sine per flip is
+sound, not music. Four notes on a fixed figure (0-7-3-10) give the flip an
+identity, and dropping it to 147 Hz in overdrive signals the speed change
+without a new asset. (v1.0.7)
 
 ---
 

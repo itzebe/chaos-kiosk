@@ -99,6 +99,32 @@
     combo:  { name: "COMBO RELAY",      desc: "combo window +1.5 s" }
   };
 
+  const LINES = {
+    shift1:    "SHIFT LOGGED. STOCK IS YOUR PROBLEM.",
+    shift2:    "SECOND SHIFT. NOBODY APPLAUDED.",
+    shift3:    "FINAL SHIFT. THE WALLET IS WATCHING.",
+    catch:     ["CAUGHT IT. I SAW EVERYTHING.", "NICE HANDS. THE GLASS AGREES.",
+                "SAVED. THE SLOT OWES YOU."],
+    catchFail: "TOO SLOW. IT IS ON THE FLOOR.",
+    crack:     ["GLASS IS A CONSUMABLE. NOTED.", "THAT IS A CRACK. COSMETIC, IT SAYS.",
+                "ANOTHER WINDOW. WONDERFUL."],
+    crack2:    "SECOND CRACK. THE WALLET IS UNHAPPY.",
+    walkout:   ["THEY LEFT. I WILL REMEMBER THEM.", "CUSTOMER GONE. LOGGED AS WEATHER."],
+    combo3:    "THREE IN A ROW. SHOWING OFF.",
+    combo5:    "FIVE. I WILL ALLOW IT.",
+    overdrive: "THERMAL LIMIT. EVERYTHING FASTER.",
+    dry:       "CLAMP IS DRY. GOOD LUCK.",
+    held:      "GLASS HELD. ONCE.",
+    strap:     "STRAPPED. HOPE IT HOLDS.",
+    ten:       "TEN SECONDS. MAKE IT COUNT.",
+    fast:      ["QUICK. THEY LIKED THAT.", "FAST SALE. RECORDED."],
+    slow:      "SLOW. THEY NOTICED.",
+    end3:      "SHIFT CLOSED. THE MACHINE APPROVES.",
+    end2:      "SHIFT CLOSED. ADEQUATE.",
+    end1:      "SHIFT CLOSED. THE MACHINE DOES NOT."
+  };
+  const VOICE_PRIORITY = { overdrive: 3, crack2: 2, catchFail: 2, ten: 2 };
+
   const TYPES = {
     cola:  { label: "COLA",  color: "#B4553F", ink: "#2A1512", value: 3, mass: "light",  slide: 0.45, shape: "can" },
     chips: { label: "CHIPS", color: "#D9A93F", ink: "#2E2308", value: 2, mass: "light",  slide: 0.45, shape: "bag" },
@@ -122,6 +148,8 @@
       cracked: [0, 1, 2].map(() => [false, false, false, false]),
       combo: { count: 0, window: 0 }, maxCombo: 0, comboPop: 0, flipWalkout: false,
       overdrive: false, caught: 0, spawnEvery: 6.5, patience: 14, restock: 2, cursor: "",
+      voice: { key: "", text: "", shown: 0, hold: 0, queue: [], pick: 0, cool: 0 },
+      face: 0,
       shake: 0, spawnIn: 2, events: [], frameMs: 0, last: 0, acc: 0, started: false,
       participant, session: new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")
     };
@@ -243,6 +271,57 @@
     startShift(startAt);
   }
 
+  function say(key, opts) {
+    const v = G.voice;
+    if (!v) return;
+    let text = LINES[key];
+    if (!text) return;
+    if (Array.isArray(text)) { text = text[v.pick % text.length]; v.pick++; }
+    const pri = (opts && opts.priority) || VOICE_PRIORITY[key] || 0;
+    const busy = v.text && (v.shown < v.text.length || v.hold > 0);
+    if (busy && !pri) {
+      if (v.queue.length < 2 && !v.queue.some(q => q.key === key)) v.queue.push({ key, text, pri });
+      return;
+    }
+    if (busy && pri) {
+      const curPri = VOICE_PRIORITY[v.key] || 0;
+      if (pri <= curPri) { v.queue.push({ key, text, pri }); return; }
+    }
+    if (v.cool > 0 && !pri) { v.queue.push({ key, text, pri }); return; }
+    v.key = key; v.text = text; v.shown = 0; v.hold = 0; v.cool = 1.4;
+    if (reduceMotion) v.shown = text.length;
+  }
+
+  function voiceTick(dt) {
+    const v = G.voice;
+    if (!v) return;
+    v.cool = Math.max(0, v.cool - dt);
+    if (!v.text) {
+      if (v.queue.length) { const q = v.queue.shift(); v.key = q.key; v.text = q.text; v.shown = 0; v.hold = 0; }
+      return;
+    }
+    if (v.shown < v.text.length) {
+      const before = Math.floor(v.shown);
+      v.shown = Math.min(v.text.length, v.shown + dt * 46);
+      if (Math.floor(v.shown) !== before && Math.floor(v.shown) % 3 === 0) {
+        beep(320 + (v.key.length % 5) * 26, 0.012, "square", 0.006);
+      }
+    } else {
+      v.hold += dt;
+      if (v.hold > 2.4) {
+        v.text = ""; v.shown = 0; v.hold = 0;
+        if (v.queue.length) { const q = v.queue.shift(); v.key = q.key; v.text = q.text; }
+      }
+    }
+  }
+
+  // four notes per flip; the same figure drops a fifth when the machine overheats
+  function motif(base) {
+    [0, 7, 3, 10].forEach((semi, i) => {
+      setTimeout(() => beep(base * Math.pow(2, semi / 12), 0.07, "triangle", 0.022), i * 70);
+    });
+  }
+
   function startShift(i) {
     const sh = SHIFTS[i];
     G.shift = i;
@@ -279,6 +358,9 @@
     G.started = true;
     G.last = performance.now();
     log("shift_start", { shift: i + 1, len: SHIFT_LEN, flip: FLIP_EVERY });
+    G.tenSaid = false;
+    G.voice.text = ""; G.voice.shown = 0; G.voice.hold = 0; G.voice.queue.length = 0;
+    say("shift" + (i + 1));
   }
 
   function spawnCustomer(type) {
@@ -305,7 +387,7 @@
     G.flipWalkout = false;
     log("flip", { gravity: G.gravity });
     noise(0.22, 0.05, 700, 0.6);
-    beep(G.gravity === "down" ? 200 : 120, 0.16, "sine", 0.035, 90);
+    motif(G.overdrive ? 147 : 196);
 
     if (G.gravity === "down") { restock(G.restock); return; }
 
@@ -366,9 +448,11 @@
     const shelf = it.crackShelf, slot = it.crackSlot;
     it.crackShelf = null; it.crackSlot = null;
     if (shelf == null || shelf < 0 || G.cracked[shelf][slot]) return;
-    if (G.glass > 0) { G.glass--; log("glass_saved", { shelf, slot }); return; }
+    if (G.glass > 0) { G.glass--; log("glass_saved", { shelf, slot }); say("held"); return; }
     G.cracked[shelf][slot] = true;
+    G.face = -1;
     log("crack", { shelf, slot });
+    say(G.strikes >= 1 ? "crack2" : "crack");
     noise(0.18, 0.07, 2600, 1.2);
     beep(1500, 0.06, "sine", 0.03, 900);
     G.hitStop = reduceMotion ? 0 : 0.04;
@@ -414,6 +498,7 @@
     if (!spot || G.charge < cost) {
       beep(120, 0.07, "square", 0.03);
       log("catch_refused", { why: spot ? "charge" : "no_room" });
+      say("catchFail");
       return false;
     }
     G.charge = Math.max(0, G.charge - cost);
@@ -424,7 +509,9 @@
     best.vx = 0; best.vy = 0; best.alpha = 1; best.pop = 1; best.slideT = 0;
     best.crackShelf = null; best.crackSlot = null;
     G.caught++;
+    G.face = 1;
     burst(q.x, q.y, TYPES[best.type].color);
+    say("catch");
     beep(1180, 0.08, "triangle", 0.05, 1560);
     log("catch", { type: best.type, shelf: spot.s, cost });
     return true;
@@ -444,6 +531,7 @@
       log("strap_refused", { shelf: s, why: G.charge < R.MIN_ENGAGE ? "charge" : "limit" });
       return;
     }
+    if (!G.events.some(e => e.kind === "strap")) say("strap");
     G.strapped[s] = true;
     beep(520, 0.06, "square", 0.04);
     log("strap", { shelf: s, first: !G.events.some(e => e.kind === "strap") });
@@ -459,6 +547,9 @@
       G.maxCombo = Math.max(G.maxCombo, G.combo.count);
       G.comboPop = 0.25;
       log("serve", { type: item.type, coins: G.coins, mult, pay });
+      if (G.combo.count >= 5) say("combo5");
+      else if (G.combo.count >= 3) say("combo3");
+      else if (Math.random() < 0.45) say(cust.patience / cust.max > 0.65 ? "fast" : "slow");
       beep(880 + Math.min(4, G.combo.count) * 60, 0.07, "triangle", 0.05);
       setTimeout(() => beep(1320 + Math.min(4, G.combo.count) * 60, 0.09, "triangle", 0.035), 55);
       G.customers = G.customers.filter(c => c !== cust);
@@ -590,12 +681,14 @@
       G.timeToFlip = Math.min(G.timeToFlip, FLIP_EVERY);
       G.spawnIn = Math.min(G.spawnIn, 1.2);
       log("overdrive", { flip: FLIP_EVERY });
+      say("overdrive");
       beep(66, 0.5, "sawtooth", 0.05, 52);
       noise(0.3, 0.03, 300, 0.8);
       G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.1);
     }
     G.timeToFlip -= dt;
     if (G.timeToFlip <= 0) doFlip();
+    if (!G.tenSaid && SHIFT_LEN - G.t <= 10) { G.tenSaid = true; say("ten"); }
     if (G.timeToFlip <= WARN && !G.warned) {
       G.warned = true; log("warn");
       humDucked = true; setHum(HUM_LEVEL * 0.3);
@@ -612,6 +705,7 @@
       G.strapped = [false, false, false];
       G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.08);
       log("charge_empty");
+      say("dry");
       beep(90, 0.3, "sawtooth", 0.06);
     }
     G.combo = R.comboStep(G.combo, dt, false, false, G.comboWindow);
@@ -652,7 +746,7 @@
       c.patience -= dt * (atRisk ? 1.8 : 1);
       c.flash = Math.max(0, c.flash - dt);
       if (c.patience <= 0) {
-        c.state = "walkout"; log("walkout", { type: c.type }); G.strikes++;
+        c.state = "walkout"; log("walkout", { type: c.type }); G.strikes++; say("walkout");
         resetCombo(); beep(90, 0.25, "sawtooth", 0.05);
       }
     }
@@ -662,6 +756,8 @@
     G.spawnIn -= dt;
     if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = G.spawnEvery; }
 
+    voiceTick(dt);
+    G.face *= Math.max(0, 1 - dt * 5);
     G.shake = Math.max(0, G.shake - dt);
     const want = G.items.some(i => i.state === "falling" && i.alpha > 0.25) ? "crosshair" : "";
     if (want !== G.cursor) { G.cursor = want; canvas.style.cursor = want; }
@@ -683,6 +779,7 @@
     G.stars[G.shift] = Math.max(G.stars[G.shift] || 0, stars);
     log("shift_end", { coins: G.coins, served: G.served, strikes: G.strikes, stars });
     beep(240, 0.4, "triangle", 0.05);
+    say(stars >= 3 ? "end3" : stars === 2 ? "end2" : "end1");
     G.pick = G.shift < SHIFTS.length - 1 ? pickTwoUpgrades() : null;
   }
 
@@ -837,6 +934,44 @@
     ctx.restore();
   }
 
+  function drawVoice() {
+    const v = G.voice;
+    if (!v) return;
+    const x = 700, y = 496, w = 232, h = 80;
+    box(x, y, w, h, "#0D100F", "#2B3130");
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x + 1, y + 1, w - 2, h - 2); ctx.clip();
+    ctx.fillStyle = "rgba(227,178,60,.05)";
+    for (let gy = y + 5; gy < y + h - 3; gy += 4) ctx.fillRect(x + 3, gy, w - 6, 1);
+    ctx.font = fMono(7); ctx.fillStyle = "rgba(147,163,160,.85)"; ctx.textAlign = "left";
+    ctx.fillText("SHIFT LOG", x + 8, y + 13);
+
+    const txt = v.text || "";
+    const lines = []; let cur = "";
+    for (const wd of txt.split(" ")) {
+      if (!wd) continue;
+      if (!cur) cur = wd;
+      else if ((cur + " " + wd).length > 30) { lines.push(cur); cur = wd; }
+      else cur += " " + wd;
+    }
+    if (cur) lines.push(cur);
+
+    let budget = Math.floor(v.shown), lastW = 0, lastY = 0;
+    ctx.font = fMono(10); ctx.fillStyle = C.ochre;
+    for (let i = 0; i < lines.length && i < 4; i++) {
+      const ln = lines[i].slice(0, Math.max(0, budget));
+      budget -= lines[i].length + 1;
+      if (!ln) break;
+      const ly = y + 32 + i * 14;
+      ctx.fillText(ln, x + 8, ly);
+      lastW = ctx.measureText(ln).width; lastY = ly;
+    }
+    if (txt && v.shown < txt.length && Math.floor(performance.now() / 280) % 2 === 0) {
+      ctx.fillStyle = C.ochre; ctx.fillRect(x + 8 + lastW + 1, lastY - 9, 5, 10);
+    }
+    ctx.restore();
+  }
+
   function drawCustomer(c, i) {
     const r = custRect(i), t = TYPES[c.type];
     const low = c.patience < 4;
@@ -923,9 +1058,12 @@
 
   function drawDial(cx, cy, r) {
     const warn = G.timeToFlip <= WARN;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const d = 1 + 0.2 * (G.face || 0);
+    ctx.beginPath(); ctx.arc(cx, cy, r * d, 0, Math.PI * 2);
     ctx.fillStyle = "#141718"; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = warn ? C.ochre : C.steel; ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = G.face > 0.25 ? C.ochre : warn ? C.ochre : C.steel;
+    ctx.stroke();
     ctx.save(); ctx.translate(cx, cy);
     for (let k = 0; k < 12; k++) {
       const a = k * Math.PI / 6;
@@ -1075,6 +1213,7 @@
     ctx.restore();
 
     G.customers.forEach((c, i) => drawCustomer(c, i));
+    drawVoice();
 
     for (const p of G.particles) {
       ctx.save();
@@ -1156,6 +1295,13 @@
     }
   }
 
+  function verdict(total) {
+    if (total >= 9) return "NINE OF NINE. I WILL TELL THE OTHER MACHINES.";
+    if (total >= 7) return "GOOD ENOUGH FOR THE WALLET.";
+    if (total >= 4) return "ADEQUATE. THE WALLET DISAGREES.";
+    return "THE WALLET HAS FILED A COMPLAINT.";
+  }
+
   function cardRect(i) { return { x: 210 + i * 286, y: 280, w: 266, h: 104 }; }
 
   function drawCard(key, i) {
@@ -1216,8 +1362,10 @@
       ctx.fillText(total + " / 9", 480, T.y + 168);
       ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
       ctx.fillText("STARS", 480, T.y + 186);
-      ctx.fillStyle = C.ink; ctx.font = fMono(11);
-      ctx.fillText(G.owned.length ? "UPGRADES: " + G.owned.map(k => UPGRADES[k].name).join(" · ") : "NO UPGRADES", 480, T.y + 236);
+      ctx.fillStyle = C.ochre; ctx.font = fMono(11);
+      ctx.fillText(verdict(total), 480, T.y + 214);
+      ctx.fillStyle = C.ink; ctx.font = fMono(10);
+      ctx.fillText(G.owned.length ? "UPGRADES: " + G.owned.map(k => UPGRADES[k].name).join(" · ") : "NO UPGRADES", 480, T.y + 244);
       ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
       ctx.fillText("press R to run it again  ·  E to export the session log", 480, T.y + 300);
     }
@@ -1347,6 +1495,8 @@
       charge: +G.charge.toFixed(1), chargeLock: +G.chargeLock.toFixed(2),
       combo: G.combo.count, maxCombo: G.maxCombo,
       overdrive: G.overdrive, caught: G.caught, hintCatch: G.hintCatch,
+      voice: G.voice ? { key: G.voice.key, text: G.voice.text, shown: +G.voice.shown.toFixed(1),
+                         queued: G.voice.queue.length } : null,
       falling: G.items.filter(i => i.state === "falling").length,
       cracked: G.cracked.map(r => r.slice()),
       strapped: [...G.strapped], t: +G.t.toFixed(2), over: G.over, frameMs: +G.frameMs.toFixed(1),
