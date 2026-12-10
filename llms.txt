@@ -15,7 +15,7 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - The clamp that holds the shelves runs on a charge: strapping everything drains it, strapping nothing cracks the glass.
 - Falling products can be caught mid-air for clamp charge. Cracked glass will not hold stock, and the customer who wanted it walks out.
 - Stock is a background, not a lottery: every turn of the drum delivers whatever is missing up to the shift's fill line (10 / 9 / 8 items), and the queue asks for a kind the shelf can vend unless fewer than two kinds are left.
-- Each shift scores 0–3 stars against three measured money targets (1★ / 2★ / 3★; 3★ also needs no walkout). Targets come from a scripted player, not from guessing: $130/185/210, $135/190/215, $180/230/260.
+- Each shift scores 0–3 stars against three measured money targets (1★ / 2★ / 3★; 3★ also needs no walkout): $140/185/205, $150/195/215, $175/225/255. They are placed by rule on a scripted player's measured distribution — 1★ between the average player's 30th and 40th percentile, 2★ at the good player's median, 3★ at the good player's 80th percentile.
 - Between shifts you draft one of two permanent fittings: heavier clamp, faster refill, third rail, reinforced glass, longer combo window, +20% per sale.
 - Runs pay scrip; scrip buys fittings; fittings change how the next run plays. Stars per shift, a twelve-run ledger and a saved wallet persist in `localStorage`.
 - The machine talks: a DOT-matrix log types its opinion of what you just did, and the dial dilates when you catch and squashes when glass cracks.
@@ -38,6 +38,7 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - **Network**: none after load. Audio is synthesised at runtime; fonts are local.
 - **Saves**: `localStorage`, degrading to session memory when storage is blocked.
 - **Tests**: `node --test tests/rules.test.js` — 37 tests over the pure rule module.
+- **Dev tools** (not in the build): `tools/verify.mjs` (layout, network, console, live audio), `tools/audio.mjs` (renders every sound offline and measures it), `tools/playbot.mjs` (the scripted player the targets come from), `tools/session.mjs` (reads a human session export), `tools/deploy.mjs` (deploys and verifies the live bytes).
 - **Determinism**: `?seed=N` fixes the stock; `?shift=0..2`, `?flip=SEC`, `?len=SEC`, `?blind=1` are QA switches that do not change shipped defaults.
 - **Automation hook**: `window.__kiosk` exposes `pause`, `tick`, `place`, `serveMatch`, `state`, `goShift`, `endShiftNow` for scripted playtests.
 - **Licence**: MIT for code and art; SIL OFL 1.1 for the bundled fonts.

@@ -8,7 +8,12 @@
   "scripts": {
     "test": "node --test tests/rules.test.js",
     "serve": "python3 -m http.server 8000",
-    "verify": "node tools/verify.mjs"
+    "verify": "node tools/verify.mjs",
+    "audio": "node tools/audio.mjs",
+    "playbot": "node tools/playbot.mjs",
+    "session": "node tools/session.mjs",
+    "deploy": "node tools/deploy.mjs",
+    "deploy:check": "node tools/deploy.mjs --check"
   },
   "engines": { "node": ">=20" },
   "license": "MIT"

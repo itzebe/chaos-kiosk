@@ -234,30 +234,30 @@ SHIFT: running → results → (next shift)
 
 ## 5. Difficulty curve
 
-Eight shifts. Each one adds exactly one new pressure. Nothing is carried over
-between shifts except upgrades.
+Three shifts ship. Each adds one pressure: shift 1 is the clock, shift 2 turns
+the flip faster, shift 3 shortens patience and fills the shelf less. Nothing is
+carried between shifts except the upgrade you draft.
 
-| Shift | Length | Flip | Spawn | Restock | 1★ / 2★ / 3★ coins |
-|---|---|---|---|---|---|
-| 1 | 45 s | 11 s | 6.5 s | 3 | 18 / 28 / 36 |
-| 2 | 50 s | 10 s | 5.5 s | 2 | 32 / 52 / 64 |
-| 3 | 55 s | 9 s | 5.0 s | 1 | 42 / 70 / 84 |
+| Shift | Length | Flip | Spawn | Patience | Fill | 1★ / 2★ / 3★ coins |
+|---|---|---|---|---|---|---|
+| 1 | 45 s | 11 s | 6.5 s | 14 s | 10 | 140 / 185 / 205 |
+| 2 | 50 s | 10 s | 5.5 s | 13 s | 9 | 150 / 195 / 215 |
+| 3 | 55 s | 9 s | 5.0 s | 12 s | 8 | 175 / 225 / 255 |
 
-Bars are set from measured bot play (10 seeds × 3 shifts, catch on and off): a
-near-perfect player 3-stars 7 / 7 / 6 of 10 shifts, so a human lands 1-2 stars
-and 3 stars stays a mastery goal. Restock falls 3 → 2 → 1 so stock, not the
-clock, is what runs out.
+The bars are placed by rule on a measured distribution (1★ between the average
+player's 30th and 40th percentile, 2★ at the good player's median, 3★ at the good
+player's 80th, and 3★ also needs a clean shift). `design/chaos-kiosk/PLAYTEST.md`
+holds the run and the resulting spread; `tools/playbot.mjs` reproduces it.
+
+The eight-shift plan below was cut to three because a jam entry has to be
+finished, and three shifts already carry the whole loop: learn, tighten, pay off.
+The remaining shifts stay on paper.
+
+| Shift | Length | Flip | Spawn | New pressure |
+|---|---|---|---|---|
 | 4 | 60 s | 11 s | Picky customer (one type only, half patience) | TBD |
 | 5 | 60 s | 10 s | Bulk customer (two items, one trip) | TBD |
 | 6 | 65 s | 10 s | Browser (leaves in 6 s if unserved) | TBD |
-| 7 | 70 s | 9 s | Two cracks in one shift are likely | TBD |
-| 8 | 75 s | 9 s | VIP: tonic, double pay, half patience | TBD |
-
-The score is coins. Stars: 1 at the 1★ bar, 2 at the 2★ bar, 3 at the 3★ bar with
-no walkouts. Shift 1-3 bars are measured from the day-2 build; 4-8 are set during
-the content pass.
-
----
 
 ## 6. Content
 
@@ -606,6 +606,18 @@ visible focus ring, which a canvas menu could not have. (v1.0.8)
 collect, banked at the end of a run and spent on permanent fittings; nothing is
 granted. The PLAY sidebar always names the cheapest fitting you are missing and
 how close your wallet is, so the next goal is never a mystery. (v1.0.8)
+
+**D30 — The bars were placed on a player who never misreads.** The first
+measurement bot picked the right product and the right customer every time and
+clicked the item's centre: a slow hand with perfect eyes, which is not the player
+who loses. Re-measured with a misgrab rate (a grab that lands on a neighbouring
+slot), imprecise aim, and a second population carrying the whole bench, a good
+player reached 3★ in 1 of 14 shift-1 attempts and the veteran was barely ahead of
+the novice. The bars were re-placed by rule on that distribution (140/185/205,
+150/195/215, 175/225/255) and now produce 0★/1★/2★/3★ = 38/29/22/12 % for a new
+player and 25/12/25/38 % with the bench fitted. Same pass: `endShift()` is
+idempotent, because a natural end followed by a forced one paid the run twice.
+(2026-12-10)
 
 ---
 

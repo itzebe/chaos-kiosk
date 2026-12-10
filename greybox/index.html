@@ -405,9 +405,12 @@
   const startAt = Math.min(2, Math.max(0, Number(qp.get("shift")) || 0));
 
   const SHIFTS = [
-    { n: 1, len: 45, flip: 11, spawn: 6.5, pat: 14, fill: 10, win: 130, two: 185, three: 210 },
-    { n: 2, len: 50, flip: 10, spawn: 5.5, pat: 13, fill: 9,  win: 135, two: 190, three: 215 },
-    { n: 3, len: 55, flip: 9,  spawn: 5,   pat: 12, fill: 8,  win: 180, two: 230, three: 260 }
+    // Targets are measured with tools/playbot.mjs: 1 star sits between the average
+    // player's 30th and 40th percentile, 2 stars at the good player's median, 3
+    // stars at the good player's 80th percentile and only on a clean shift.
+    { n: 1, len: 45, flip: 11, spawn: 6.5, pat: 14, fill: 10, win: 140, two: 185, three: 205 },
+    { n: 2, len: 50, flip: 10, spawn: 5.5, pat: 13, fill: 9,  win: 150, two: 195, three: 215 },
+    { n: 3, len: 55, flip: 9,  spawn: 5,   pat: 12, fill: 8,  win: 175, two: 225, three: 255 }
   ];
   const UPGRADES = {
     cap:    { name: "HEAVIER CLAMPS",   desc: "+30 clamp charge" },
@@ -568,11 +571,22 @@
     return audio;
   }
 
-  function beep(freq, dur, type, gain, slideTo) {
-    if (!audio || muted) return;
+  // Every voice is recorded here so a test can render the exact sounds the game
+  // played, off the live clock, and measure them (tools/audio.mjs).
+  const sfxSeen = [];
+  function sfxNote(kind, a) {
+    if (sfxSeen.length > 240) sfxSeen.shift();
+    sfxSeen.push({ kind, a });
+  }
+
+  // `ctx` renders into an OfflineAudioContext instead of the live one.
+  function beep(freq, dur, type, gain, slideTo, ctx) {
+    const c = ctx || audio;
+    if (!c || (!ctx && muted)) return;
+    sfxNote("beep", [freq, dur, type, gain, slideTo]);
     try {
-      const o = audio.createOscillator(), g = audio.createGain();
-      const t = audio.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      const t = c.currentTime;
       o.type = type || "square";
       o.frequency.setValueAtTime(freq, t);
       if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
@@ -580,28 +594,36 @@
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(gain || 0.03, t + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(audioGraph() || audio.destination);
+      o.connect(g); g.connect(ctx ? c.destination : (audioGraph() || c.destination));
       o.start(t); o.stop(t + dur + 0.02);
     } catch (_) {}
   }
 
-  let noiseBuf = null;
-  function noise(dur, gain, freq, q) {
-    if (!audio || muted) return;
+  const noiseBufs = new WeakMap();
+  function noiseBufFor(c) {
+    let b = noiseBufs.get(c);
+    if (!b) {
+      b = c.createBuffer(1, Math.floor(c.sampleRate * 0.4), c.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      noiseBufs.set(c, b);
+    }
+    return b;
+  }
+
+  function noise(dur, gain, freq, q, ctx) {
+    const c = ctx || audio;
+    if (!c || (!ctx && muted)) return;
+    sfxNote("noise", [dur, gain, freq, q]);
     try {
-      if (!noiseBuf) {
-        noiseBuf = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.4), audio.sampleRate);
-        const d = noiseBuf.getChannelData(0);
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      }
-      const src = audio.createBufferSource(), bp = audio.createBiquadFilter(), g = audio.createGain();
-      src.buffer = noiseBuf;
+      const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = noiseBufFor(c);
       bp.type = "bandpass"; bp.frequency.value = freq || 1800; bp.Q.value = q || 0.8;
-      const t = audio.currentTime;
+      const t = c.currentTime;
       g.gain.setValueAtTime(0.0001, t);
       g.gain.exponentialRampToValueAtTime(gain || 0.06, t + 0.003);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      src.connect(bp); bp.connect(g); g.connect(audioGraph() || audio.destination);
+      src.connect(bp); bp.connect(g); g.connect(ctx ? c.destination : (audioGraph() || c.destination));
       src.start(t); src.stop(t + dur);
     } catch (_) {}
   }
@@ -776,6 +798,8 @@
     if (n > 0) restock(n);
   }
 
+  const stockCount = () => G.items.filter(i => i.state === "slot").length;
+
   function restock(n) {
     const empty = [];
     for (let s = 0; s < 3; s++) {
@@ -838,7 +862,7 @@
       G.customers[hit].state = "walkout";
       G.strikes++;
       resetCombo();
-      log("crack_walkout", { type: it.type });
+      log("crack_walkout", { type: it.type, hadType: false, stock: stockCount() });
       beep(300, 0.32, "sawtooth", 0.045, 110);
     }
   }
@@ -1146,7 +1170,9 @@
       c.patience -= dt * (atRisk ? 1.8 : 1);
       c.flash = Math.max(0, c.flash - dt);
       if (c.patience <= 0) {
-        c.state = "walkout"; log("walkout", { type: c.type }); G.strikes++; say("walkout");
+        c.state = "walkout";
+        log("walkout", { type: c.type, hadType: G.items.some(i => i.type === c.type && i.state === "slot"), stock: stockCount() });
+        G.strikes++; say("walkout");
         resetCombo(); beep(90, 0.25, "sawtooth", 0.05);
       }
     }
@@ -1173,6 +1199,7 @@
   }
 
   function endShift() {
+    if (G.over) return;   // a natural end and a forced one must not pay twice
     G.running = false; G.over = true;
     const sh = SHIFTS[G.shift];
     const stars = R.starsFor(G.coins, G.strikes, sh);
@@ -2517,10 +2544,19 @@
       items: G.items.map(i => ({ type: i.type, s: i.s, c: i.c, state: i.state, slideT: +i.slideT.toFixed(2), x: Math.round(i.x), y: Math.round(i.y) })),
       customers: G.customers.map(c => ({ type: c.type, patience: +c.patience.toFixed(1) }))
     }),
+    shifts: () => SHIFTS.map(s => ({ ...s })),
     forceFlip: () => { G.timeToFlip = 0.001; },
+    hurry: () => G.customers.forEach(c => { c.patience = 0.1; }),
     spawn: t => spawnCustomer(t),
     place: (t, s, c) => { if (!itemAt(s, c)) G.items.push(makeItem(t, s, c)); },
     log: () => G.events.slice(),
+    sfxLog: () => sfxSeen.filter((e, i, all) => all.findIndex(o => o.kind === e.kind && JSON.stringify(o.a) === JSON.stringify(e.a)) === i),
+    renderSfx: async (entry) => {
+      const sr = 44100, oac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, sr, sr);
+      if (entry.kind === "beep") beep(...entry.a, oac); else noise(...entry.a, oac);
+      const buf = await oac.startRendering();
+      return Array.from(buf.getChannelData(0));
+    },
     endShiftNow: () => endShift(),
     audioPeak: () => {
       if (!analyser) return 0;

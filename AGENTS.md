@@ -19,9 +19,17 @@ describes what runs, what must not break, and how to prove a change works.
 
 ```bash
 node --test tests/rules.test.js      # 37 tests, must stay green
-python3 -m http.server 8000            # serve the repo, open /greybox/
-node tools/verify.mjs                  # optional browser checks (see below)
+python3 -m http.server 8000          # serve the repo, open /greybox/
+node tools/verify.mjs                # layout, network, console, live audio
+node tools/audio.mjs                 # renders every voice offline and measures it
+node tools/playbot.mjs --reps 14 --save none    # the measured player (balance)
+node tools/playbot.mjs --reps 10 --save all     # the same player, whole bench fitted
+node tools/session.mjs <session.csv>            # read a human session export
+node tools/deploy.mjs                # deploy greybox/ and verify the live bytes
 ```
+
+The browser tools need `puppeteer-core` and a Chromium binary; without them they
+print `SKIP` and exit 2 rather than pretending to pass.
 
 ## Architecture, in file order
 
@@ -87,23 +95,35 @@ available on the machine. It is dev-only and is not part of the build.
 ## Re-measuring the star targets
 
 The `win` / `two` / `three` columns in `SHIFTS` are measured, not chosen. Any
-change to pacing, patience, payout or supply invalidates them. To re-measure:
+change to pacing, patience, payout or supply invalidates them.
 
-1. `k.pause()`, then dispatch **real** `pointerdown` / `pointerup` / `keydown`
-   events at canvas coordinates (`getBoundingClientRect` → 960×600 space). Never
-   call `serve()` or `dropAt()` directly: that deletes the cost of playing.
-2. Charge the player for every action — a reaction time before the action and a
-   drag time during which no other action can start.
-3. Run full three-shift campaigns with the upgrade draft taken, at four skill
-   levels (slow / average / good / fast). 24 shifts per level is the smallest
-   sample that has held up so far.
-4. Place `win` at about the 25th percentile of pooled coins for that shift, `two`
-   at the 55th, `three` at the 85th. 3★ also requires no walkout, so check that
-   clean shifts happen at a sane rate (currently 3/18 slow, 14/18 good).
-5. Record the numbers in `README.md` and `design/chaos-kiosk/PLAYTEST.md`.
+`tools/playbot.mjs` is that measurement, and it is the only one that counts: it
+dispatches real `pointerdown` / `pointerup` / `keydown` events at canvas
+coordinates and never calls `serve()` or `dropAt()`, so the player pays the
+reaction time, the drag time, imprecise aim, and its own mistakes. To re-measure:
 
-If a walkout is not the player's fault — the wanted kind was not on the shelf —
-the fix belongs in `rules.js#askType` / `rules.js#fillCount`, not in the targets.
+```bash
+node tools/playbot.mjs --reps 14 --save none --json /tmp/novice.json   # a new player
+node tools/playbot.mjs --reps 10 --save all  --json /tmp/veteran.json  # whole bench
+```
+
+`--save all` seeds `localStorage` with every bench fitting before the page boots,
+which is how the veteran column exists at all. Then place the bars on the novice
+distribution:
+
+- `win` — between the average player's 30th and 40th percentile;
+- `two` — at the good player's median;
+- `three` — at the good player's 80th percentile (3★ also needs a clean shift).
+
+Check the result across all four skill levels before shipping it: 3★ should be
+rare for `slow`, occasional for `average`, and earned-but-not-guaranteed for
+`good`. If a walkout is not the player's fault — the wanted kind was not on the
+shelf — the fix belongs in `rules.js#askType` / `rules.js#fillCount`, not in the
+targets. Record the numbers in `README.md` and `design/chaos-kiosk/PLAYTEST.md`.
+
+The scripted player is a model, not a person: its reaction times and error rates
+are assumptions. It can show that a bar is reachable and that skill pays; it
+cannot show that a shift is fun.
 
 ## Scripted playtesting
 
@@ -119,6 +139,10 @@ k.serveMatch();                     // serve any customer whose product is on a 
 k.tick(1 / 60);                     // advance 16.7 ms of simulation
 k.state();                          // coins, served, stars, audio, items, customers…
 k.endShiftNow();
+k.shifts();                         // the live SHIFTS table, targets included
+k.hurry();                          // run every customer's patience out (walkouts)
+k.sfxLog();                         // the distinct voices played so far
+await k.renderSfx(entry);           // render one of them offline, as Float32Array
 ```
 
 `place()` teleports stock and bypasses the drag economy, so a run driven this way
@@ -132,3 +156,20 @@ tuning.
 - `design/chaos-kiosk/PLAYTEST.md` — the session protocol.
 - `design/chaos-kiosk/SUBMISSION.md` — jam page copy and process disclosure.
 - `llms.txt` — the same facts in one machine-readable page.
+
+## Deploying
+
+The Vercel project is **not git-connected** (`gitProviderOptions.createDeployments`
+is `disabled` on it), so merging to `main` deploys nothing and production keeps
+serving the previous build until someone deploys. `tools/deploy.mjs` is that
+deploy path: it uploads the *contents* of `greybox/` as the deployment root,
+waits for `READY`, then polls the production alias until `/index.html` and
+`/rules.js` hash to the local files.
+
+Because the build folder is the site root, the game is at `/index.html` and
+`/greybox/index.html` is a 404. That is correct, and the script asserts it.
+
+```bash
+VERCEL_TOKEN=... node tools/deploy.mjs          # deploy and verify
+VERCEL_TOKEN=... node tools/deploy.mjs --check  # verify only, change nothing
+```

@@ -109,23 +109,43 @@ the exact recipes.
 
 ## How the stars are set
 
-The three targets per shift are measured, not guessed. A scripted player drives
-the real canvas with real pointer and key events — no state injection — while
-paying a modelled reaction time and drag time per action and making mistakes at a
-stated rate. Four skill levels play 24 shifts each; the bars are placed on the
-resulting distribution (1★ ≈ 25th percentile, 2★ ≈ 55th, 3★ ≈ 85th, and 3★ also
-demands a shift with no walkout).
+The three targets per shift are measured, not guessed. `tools/playbot.mjs` is a
+scripted player that dispatches real pointer and key events at canvas
+coordinates — it never calls the game's own serve function — and pays for
+playing: a reaction time before every action, a drag time during which nothing
+else can start, imprecise aim, and two kinds of human error (grabbing the wrong
+product, serving the wrong customer or strapping the wrong row). Four skill
+levels play 14 shifts each, with and without the permanent bench fittings.
 
-| Shift | 1★ | 2★ | 3★ | good play scores | 3★ share, all shifts |
+The bars are then placed on the measured distribution: **1★ between the average
+player's 30th and 40th percentile, 2★ at the good player's median, 3★ at the good
+player's 80th percentile — and only on a shift with no walkout.**
+
+| Shift | 1★ | 2★ | 3★ | good player's median | 3★ rate |
 |---|---|---|---|---|---|
-| 01 | $130 | $185 | $210 | $208 | ~20% of shifts |
-| 02 | $135 | $190 | $215 | $212 | ~30% |
-| 03 | $180 | $230 | $260 | $237 | ~15% |
+| 01 | $140 | $185 | $205 | $184 | 21% |
+| 02 | $150 | $195 | $215 | $192 | 18% |
+| 03 | $175 | $225 | $255 | $224 | 14% |
 
-Measured on 24 shifts per skill level, December 2026, across four modelled
-players. A slow player scores $80–165, a fast one $190–260, so the bar is a skill
-bar and not a dice roll. The
-numbers are the shipped `SHIFTS` table in `greybox/index.html`; `AGENTS.md`
+What the bars do across the four measured players, pooled over 28 shifts per cell:
+
+| | 0★ | 1★ | 2★ | 3★ |
+|---|---|---|---|---|
+| slow | 83% | 15% | 1% | 0% |
+| average | 38% | 38% | 19% | 5% |
+| good | 17% | 37% | 29% | 18% |
+| fast | 13% | 25% | 38% | 24% |
+
+And with the whole bench fitted, which is where a returning player ends up:
+
+| | 0★ | 1★ | 2★ | 3★ |
+|---|---|---|---|---|
+| novice, pooled | 38% | 29% | 22% | 12% |
+| veteran, pooled | 25% | 12% | 25% | 38% |
+
+So the fittings roughly triple the 3★ rate without making it automatic, and a
+player who is merely fast does not automatically beat a player who is accurate.
+The numbers are the shipped `SHIFTS` table in `greybox/index.html`; `AGENTS.md`
 carries the recipe to re-measure them after any balance change.
 
 ## Jam compliance

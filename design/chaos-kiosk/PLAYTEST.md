@@ -145,57 +145,86 @@ Three non-gamers and one veteran is directional evidence, not statistics. It can
 kill a bad idea and catch a broken first minute; it cannot prove the game is fun
 for an hour. That question needs the content pass.
 
-## Calibration run, 10 December 2026 (after the supply fix)
+## Calibration run, 10 December 2026 (second pass)
 
-The star targets had been set by eye. This pass replaced them with numbers taken
-from a scripted player driving the real canvas.
+The star targets had been set by eye, then re-set once against a bot that aimed
+perfectly. This pass fixed two holes in that method and re-placed the bars.
 
-Method: a bot dispatches real `pointerdown` / `pointerup` / `keydown` events at
-canvas coordinates with a few pixels of jitter, pays a modelled reaction time and
-drag time for every action, cannot act during a drag, and makes a mistake at a
-stated rate (serve the wrong customer, strap the wrong row). Four skill levels:
+**What was wrong with the first bot.** It never misread the screen: it picked the
+right product and the right customer every time and clicked the item's exact
+centre. That models a player with perfect perception and a slow hand, which is
+not the player who loses. It also played as a new player, while every returning
+player has bench fittings, and nobody had checked what those do to the ladder.
 
-| Skill | Reaction | Drag | Mistake rate |
+**The player model now** (`tools/playbot.mjs`) adds two handicaps and one
+population:
+
+| Skill | Reaction | Drag | Wrong customer / row | Wrong product | Aim |
+|---|---|---|---|---|---|
+| slow | 700 ms | 1.15 s | 20% | 10% | ±10 px |
+| average | 500 ms | 0.85 s | 13% | 6% | ±6 px |
+| good | 320 ms | 0.66 s | 6% | 3% | ±4 px |
+| fast | 180 ms | 0.42 s | 2% | 1% | ±2 px |
+
+A *wrong product* is a grab that lands on a neighbouring slot in the same row —
+the misread that costs a whole drag. `--save all` seeds `localStorage` with every
+bench fitting before the page boots, so the same player can be measured as a
+veteran. 14 shifts per cell as a novice, 10 as a veteran, pooled over two runs
+(28 and 20 per cell).
+
+**What it found.** The bars were too high at the top: a good player reached 3★ in
+1 of 14 shift-1 attempts, and the *veteran* was only marginally better than the
+novice because the old bars had been placed on a bot that never misread. The
+cliff was real, not noise: coins are bimodal, because three walkouts end a shift
+early, so a slow hand collapses rather than declines.
+
+**The bars now** are placed by rule, not by eye: 1★ between the average player's
+30th and 40th percentile, 2★ at the good player's median, 3★ at the good player's
+80th percentile, and 3★ still requires a clean shift.
+
+| Shift | 1★ | 2★ | 3★ |
 |---|---|---|---|
-| slow | 700 ms | 1.15 s | 20% |
-| average | 500 ms | 0.85 s | 13% |
-| good | 320 ms | 0.66 s | 6% |
-| fast | 180 ms | 0.42 s | 2% |
+| 01 | $140 | $185 | $205 |
+| 02 | $150 | $195 | $215 |
+| 03 | $175 | $225 | $255 |
 
-24 shifts per skill level, full three-shift campaigns with both upgrades taken by
-preference (third rail → heavier clamps → reinforced glass → fast charge → combo).
+**What that produces** (pooled over the three shifts, coins measured, stars
+computed with the shipped `starsFor`):
 
-**What it found.** Before the fix, every walkout was a stock-out: the shelf held
-0–6 items when the customer left, and `hadType` was false in 100% of sampled
-walkouts. The player had no lever over stock, so strikes — and the three-strike
-end — were partly a die roll. Two rules changed in response:
+| Population | 0★ | 1★ | 2★ | 3★ |
+|---|---|---|---|---|
+| novice, slow | 83% | 15% | 1% | 0% |
+| novice, average | 38% | 38% | 19% | 5% |
+| novice, good | 17% | 37% | 29% | 18% |
+| novice, fast | 13% | 25% | 38% | 24% |
+| veteran, pooled | 25% | 12% | 25% | 38% |
 
-- every turn of the drum tops the shelf back up to a fill line (10 / 9 / 8 items,
-  at most four a flip), instead of 1–3 items on the rest flip only;
-- the queue asks for a kind the shelf can vend while two or more kinds remain.
+Fittings roughly triple the 3★ rate (12% → 38%) without making it automatic, and
+speed alone does not beat accuracy: `fast` and `good` land within a few points of
+each other, while `slow` almost never clears even 1★.
 
-**After the fix** (24 shifts per level, one draw):
+**Honest limits of this method.** It is still a model. The reaction times, error
+rates and aim jitter are assumptions about people, not measurements of them. It
+can show that a bar is reachable, that skill pays and that fittings pay; it
+cannot show that a shift is *fun*, and it cannot tell whether a real player
+misreads the screen the way this bot does.
 
-| Skill | Shift 1 | Shift 2 | Shift 3 |
-|---|---|---|---|
-| slow | $80 | $90 | $165 |
-| average | $146 | $201 | $194 |
-| good | $208 | $212 | $237 |
-| fast | $192 | $214 | $229 |
+## Recording a human session
 
-Walkouts after the fix are almost all *fair*: the wanted stock was on the shelf
-and the player was too slow — 53 of 56 sampled, and 25 of 25 at the slow level.
-Clean shifts (no walkout) are 3 of 18 at slow, 9 at average, 12 at fast and 14 at
-good: the "no walkout" star is earned by playing well, not drawn.
+The game already logs its own events and exports them, so a playtest can be read
+back without instrumenting the player's machine.
 
-Targets were then placed on the pooled distribution at roughly the 25th, 55th and
-85th percentile, with 3★ also requiring a clean shift: **$130/$185/$210,
-$135/$190/$215, $180/$230/$260**. 3★ lands at 21% / 33% / 12% of the shifts
-measured here (and at 2–3 of 6 for the good level alone, per shift). That is the
-intent: a run that is both profitable and clean should be earned, not automatic.
+1. Open the game with a name: `index.html?p=ana` (twelve characters, `anon` by
+   default). The name goes into every row.
+2. Play the session. Press **E**, or CONFIG → SESSION LOG → EXPORT, to download
+   `chaos-kiosk-<name>-<session>.csv`. Nothing is uploaded; the file is a local
+   download.
+3. `node tools/session.mjs chaos-kiosk-ana-*.csv` prints what the session shows:
+   shifts, serves per minute, walkouts and how many of them were preventable,
+   straps, catches, the longest idle stretch, time to the first pickup, and where
+   the run died.
 
-**Honest limits of this method.** The bot aims perfectly and never misreads the
-UI; its only handicaps are reaction, travel time and a mistake rate. It is a model
-of a player, not a player. It cannot say whether the game is *fun*, only whether
-the bars sit where the code makes them reachable.
+The analyser flags comprehension problems, not taste: a long idle stretch, no
+straps in a whole session, a walkout that the shelf could have prevented, or a
+slow first action. Whether the session was fun still has to be asked in words.
 
