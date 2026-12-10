@@ -1,0 +1,128 @@
+# Chaos Kiosk — day-two playtest kit
+
+Goal: decide, with four people and forty minutes, whether this is a game or a
+toy. Nothing here needs art. Run it before any visual work starts.
+
+## Setup
+
+1. Serve the repo root (`python3 -m http.server 12000`) and open the grey box on
+   the tester's machine, full screen, sound on.
+2. Prepare four links with participant codes and both conditions:
+
+   | Code | Session A (slow) | Session B (fast) |
+   |---|---|---|
+   | P1 | `?blind=1&p=P1&flip=12` | `?blind=1&p=P1&flip=8` |
+   | P2 | `?blind=1&p=P2&flip=12` | `?blind=1&p=P2&flip=8` |
+   | P3 | `?blind=1&p=P3&flip=12` | `?blind=1&p=P3&flip=8` |
+   | V1 (veteran) | `?blind=1&p=V1&flip=12` | `?blind=1&p=V1&flip=8` |
+
+   Counterbalance the order: P1 and V1 play A then B; P2 and P3 play B then A.
+   `?blind=1` removes the start card, so the first five seconds are the real test.
+3. Observer sits behind and to the side. No second screen, no hints, no pointing.
+4. Record the whole session if the tester agrees; otherwise take notes live.
+
+## Script (say exactly this, nothing more)
+
+> "This is a three-round game, about three minutes. Play it however you like. I
+> won't answer questions while you play. Afterwards I'll ask you three things."
+
+Then start the timer. Do not explain the straps. Do not explain the gravity.
+If they ask what to do: "What do you think you should do?" Then silence.
+
+After two minutes or the results screen:
+
+1. "What is this game about?"
+2. "What did you do differently the second time?"
+3. "Would you play another round? Why?"
+
+## Observer sheet (one per participant per condition)
+
+| Field | A | B |
+|---|---|---|
+| Start time | | |
+| Time to first pickup (s) | | |
+| Time to first serve (s) | | |
+| First action: drag / click latch / random click | | |
+| Strapped a row before flip 1 (Y/N) | | |
+| Time to first strap (s) | | |
+| Flips seen | | |
+| Items lost | | |
+| Walkouts | | |
+| Shift finished or ended early (time) | | |
+| Shifts reached (1–3) | | |
+| Upgrade chosen | | |
+| Where they looked first (dial / shelves / customers) | | |
+| First confusion (timestamp + what) | | |
+| Quotes | | |
+| Wanted another round (Y/N) | | |
+
+Press `E` on the results screen to export the session log. It downloads
+`chaos-kiosk-<code>-<timestamp>.csv` with every event and a summary row. Keep the
+files in `design/chaos-kiosk/sessions/`.
+
+## Scoring table
+
+Score each participant after both conditions. Pass = 2 of 3 non-gamers unless
+stated otherwise.
+
+| # | Measure | Pass bar | P1 | P2 | P3 | V1 |
+|---|---|---|---|---|---|---|
+| 1 | Serves a customer within 60 s, untaught | 2 of 3 | | | | |
+| 2 | Straps a row before the first flip, unprompted | 2 of 3 | | | | |
+| 3 | Calls the flip "random" or "unfair" | 0 of 3 | | | | |
+| 4 | Explains the game correctly in one sentence | 2 of 3 | | | | |
+| 5 | Names a decision that changed between rounds | veteran only | | | | |
+| 6 | Wants another round | 2 of 3 | | | | |
+| 7 | Walkouts in the first shift | ≤ 1 for 2 of 3 | | | | |
+
+Condition comparison (same participant, A vs B):
+
+| Question | A (12 s) | B (8 s) |
+|---|---|---|
+| Served | | |
+| Items lost | | |
+| Walkouts | | |
+| Understood the warning? | | |
+| Felt frantic / bored / right | | |
+
+## What the results mean
+
+| Pattern | Diagnosis | Change before art |
+|---|---|---|
+| Few reach a serve in 60 s | Onboarding or drag target is wrong | Bigger hit areas, cursor already added; consider auto-pickup on click, and make the first customer want the item nearest the glass |
+| Nobody straps unprompted | The red column is not reading as danger | Strengthen the red column, add a one-frame flash at the first flip, or make the first flip cost a cheap item next to the label |
+| Anyone says "random" | Telegraph is too weak | Longer warning (4 s), a countdown on the dial, and a preview arrow along the shelf |
+| Veterans call it shallow | Depth is cosmetic | Make straps per-shelf a scarce choice (cap 1) and add the forecast upgrade before content |
+| Everyone finishes with items left and no pressure | Pace too slow | Ship 8 s flips; the real game should target 3–4 dangerous flips per shift |
+| Everyone loses everything | Pace too fast or straps too weak | 12 s flips, cap 2; add restock between segments |
+| B is clearly more fun and not more confusing | Pace found | Use 8 s as the default and re-run once to confirm |
+
+## Baseline numbers (v0, no humans, scripted policies)
+
+> Re-measure after the day-1 rebuild (charge, cracks, combo). The bars in the
+> scoring table do not change; the expected values do.
+
+From a headless run of the grey box at 60 Hz, 45 s shift, one seed:
+
+| Policy | Shift ends | Served | Items lost | Walkouts | Coins |
+|---|---|---|---|---|---|
+| Do nothing | 20.5 s (3 strikes) | 0 | 3 | 3 | 0 |
+| Serve only, no straps | 45 s | 7–8 | 2–3 | 0–1 | 28–38 |
+| Serve + strap two shelves | 45 s | 8–9 | 1–2 | 0 | 32–39 |
+
+Day-1 rebuild (charge + cracks + combo + delivery), flip 12 s / 8 s:
+
+| Policy | Served | Lost | Cracks | Walkouts | Clamp fails | Coins |
+|---|---|---|---|---|---|---|
+| Serve + strap two shelves, 12 s | 9 | 2 | 2 | 0 | 2 | 33 |
+| Serve + strap two shelves, 8 s | 7 | 4 | 4 | 1 | 0 | 32 |
+
+Read it as a floor and a ceiling: doing nothing ends the shift in 20 seconds;
+competent play completes it with 7–8 customers served. If a human lands below the
+"serve only" row, the problem is comprehension, not balance.
+
+## Honest limits of this test
+
+Three non-gamers and one veteran is directional evidence, not statistics. It can
+kill a bad idea and catch a broken first minute; it cannot prove the game is fun
+for an hour. That question needs the content pass.

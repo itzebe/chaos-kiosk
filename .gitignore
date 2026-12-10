@@ -1,0 +1,8 @@
+# agent working notes and machine-local state
+.openhands/
+
+# editors and OS
+.DS_Store
+.vscode/
+node_modules/
+*.log

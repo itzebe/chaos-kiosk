@@ -1,0 +1,1288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Chaos Kiosk — a vending-machine attendant game. Gravity turns every twelve seconds. Strap what you cannot afford to lose.">
+<meta name="theme-color" content="#17191A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Chaos Kiosk">
+<meta property="og:description" content="A vending-machine attendant game. Gravity turns every twelve seconds. Strap what you cannot afford to lose.">
+<meta property="og:image" content="assets/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317191A'/%3E%3Crect x='10' y='7' width='12' height='18' fill='%23C05B45'/%3E%3Crect x='10' y='14' width='12' height='5' fill='%23EDE6D6'/%3E%3C/svg%3E">
+<title>Chaos Kiosk</title>
+<style>
+  @font-face { font-family: "Archivo"; src: url("fonts/archivo-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+  @font-face { font-family: "Plex"; src: url("fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+  :root { color-scheme: dark; --ink:#17191A; --panel:#24282A; --steel:#6B7A78; --cream:#EDE6D6; --ochre:#E3B23C; --oxide:#C05B45; }
+  html, body { margin: 0; height: 100%; background: var(--ink); }
+  body { display: grid; place-items: center; font-family: "Plex", ui-monospace, monospace; }
+  #wrap { width: min(96vw, 960px); position: relative; }
+  canvas { width: 100%; aspect-ratio: 960 / 600; display: block; background: var(--panel); cursor: default; touch-action: none; }
+  #start {
+    position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+    text-align: center; background: transparent; color: var(--cream); padding: 0 24px 5%;
+  }
+  #start .kicker, #start h1, #start p {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  #start h1 {
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(22px, 3.4vw, 40px);
+    letter-spacing: .22em; margin: 0 0 6px; font-weight: 700;
+  }
+  #start .kicker { font-size: 10px; letter-spacing: .34em; color: var(--ochre); margin: 0 0 16px; }
+  #start p { max-width: 44ch; line-height: 1.7; color: #93A3A0; margin: 0 auto 22px; font-size: clamp(11px, 1.4vw, 13px); }
+  #start button {
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: 13px; letter-spacing: .2em;
+    padding: 12px 28px; border: 2px solid var(--ochre); background: var(--ochre); color: var(--ink);
+    cursor: pointer;
+  }
+  #start button:hover { background: var(--cream); border-color: var(--cream); }
+  #start button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="c" width="960" height="600" aria-label="Chaos Kiosk grey box"></canvas>
+  <div id="start">
+    <div>
+      <p class="kicker">UNIT 07 · DECK 4</p>
+      <h1>CHAOS KIOSK</h1>
+      <p>Gravity turns every twelve seconds. Drag stock into the machine, strap the rows you care about, and serve the queue. Mouse only. Press R to restart.</p>
+      <button id="go">START SHIFT</button>
+    </div>
+  </div>
+</div>
+<script src="rules.js"></script>
+<script>
+(() => {
+  "use strict";
+
+  const R = window.KioskRules;
+  const W = 960, H = 600;
+  const canvas = document.getElementById("c");
+  const ctx = canvas.getContext("2d");
+  const startCard = document.getElementById("start");
+  const goBtn = document.getElementById("go");
+  const qp = new URLSearchParams(location.search);
+  const blind = qp.get("blind") === "1";
+  const participant = (qp.get("p") || "anon").slice(0, 12);
+  const flipEvery = Math.min(20, Math.max(6, Number(qp.get("flip")) || 12));
+  const maxStraps = Math.min(3, Math.max(1, Number(qp.get("straps")) || 2));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const MACHINE = { x: 40, y: 90, w: 620, h: 470 };
+  const SHELF_Y = [190, 310, 430];
+  const SLOT_W = 120, SLOT_H = 78;
+  const COL_X = c => 70 + c * 140;
+  const CYCLE = ["down", "left", "down", "right"];
+  let SHIFT_LEN = 45, FLIP_EVERY = flipEvery;
+  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 4;
+  const flipOverride = qp.has("flip");
+  const startAt = Math.min(2, Math.max(0, Number(qp.get("shift")) || 0));
+
+  const SHIFTS = [
+    { n: 1, len: 45, flip: 12, win: 14, two: 30, three: 42 },
+    { n: 2, len: 50, flip: 12, win: 12, two: 28, three: 40 },
+    { n: 3, len: 55, flip: 11, win: 16, two: 32, three: 46 }
+  ];
+  const UPGRADES = {
+    cap:    { name: "HEAVIER CLAMPS",   desc: "+30 clamp charge" },
+    charge: { name: "FAST CHARGE",      desc: "+60% refill rate" },
+    rail:   { name: "THIRD RAIL",       desc: "strap three rows" },
+    glass:  { name: "REINFORCED GLASS", desc: "ignore the first crack" },
+    combo:  { name: "COMBO RELAY",      desc: "combo window +1.5 s" }
+  };
+
+  const TYPES = {
+    cola:  { label: "COLA",  color: "#B4553F", ink: "#2A1512", value: 3, mass: "light",  slide: 0.45, shape: "can" },
+    chips: { label: "CHIPS", color: "#D9A93F", ink: "#2E2308", value: 2, mass: "light",  slide: 0.45, shape: "bag" },
+    water: { label: "WATER", color: "#7C97A0", ink: "#0E1C22", value: 4, mass: "medium", slide: 0.65, shape: "bottle" },
+    tonic: { label: "TONIC", color: "#7A8C6A", ink: "#16200F", value: 8, mass: "heavy",  slide: 0.85, shape: "tall" }
+  };
+  const SIZE = { light: [56, 64], medium: [60, 68], heavy: [64, 74] };
+
+  let G, uid = 0, audio = null, paused = false;
+
+  function fresh() {
+    return {
+      items: [], customers: [], particles: [],
+      coins: 0, served: 0, strikes: 0,
+      t: 0, running: false, over: false,
+      gravity: "down", next: "left", flipIdx: 0, timeToFlip: FIRST_FLIP,
+      strapped: [false, false, false],
+      shift: startAt, stars: [0, 0, 0], owned: [], pick: null,
+      cap: R.CAP, refill: R.REFILL, maxStraps, glassUp: false, glass: 0, comboWindow: COMBO_WINDOW,
+      charge: R.CAP, chargeDelay: 0, chargeLock: 0,
+      cracked: [0, 1, 2].map(() => [false, false, false, false]),
+      combo: { count: 0, window: 0 }, maxCombo: 0, comboPop: 0, flipWalkout: false,
+      shake: 0, spawnIn: 2, events: [], frameMs: 0, last: 0, acc: 0, started: false,
+      participant, session: new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")
+    };
+  }
+
+  function slotCenter(s, c, type) {
+    const [w, h] = SIZE[TYPES[type].mass];
+    return { x: COL_X(c) + SLOT_W / 2, y: SHELF_Y[s] - h / 2 - 4, w, h };
+  }
+
+  function makeItem(type, s, c) {
+    const p = slotCenter(s, c, type);
+    return { id: ++uid, type, s, c, state: "slot", slideT: 0, dir: "left",
+             x: p.x, y: p.y, homeX: p.x, homeY: p.y, alpha: 1, vy: 0, w: p.w, h: p.h };
+  }
+
+  function itemAt(s, c) {
+    return G.items.find(i => i.state === "slot" && i.s === s && i.c === c) || null;
+  }
+  function slotFromPoint(p) {
+    for (let s = 0; s < 3; s++) {
+      for (let c = 0; c < 4; c++) {
+        const x = COL_X(c), y = SHELF_Y[s] - SLOT_H - 4;
+        if (p.x >= x && p.x <= x + SLOT_W && p.y >= y && p.y <= y + SLOT_H + 4) return { s, c };
+      }
+    }
+    return null;
+  }
+  function latchRect(s) { return { x: 46, y: SHELF_Y[s] - 56, w: 20, h: 40 }; }
+  function custRect(i) { return { x: 700, y: 140 + i * 122, w: 230, h: 104 }; }
+
+  function log(kind, data) {
+    G.events.push({ kind, at: Math.round(G.t * 1000), ...(data || {}) });
+    if (G.events.length > 500) G.events.shift();
+  }
+
+  let muted = qp.get("mute") === "1";
+  let master = null, masterGain = null, analyser = null, humGain = null, humDucked = false;
+  const HUM_LEVEL = 0.013;
+
+  function audioGraph() {
+    if (!audio) return null;
+    if (!master) {
+      master = audio.createDynamicsCompressor();
+      master.threshold.value = -18; master.knee.value = 12; master.ratio.value = 6;
+      master.attack.value = 0.004; master.release.value = 0.2;
+      masterGain = audio.createGain(); masterGain.gain.value = 3.5;
+      master.connect(masterGain); masterGain.connect(audio.destination);
+      analyser = audio.createAnalyser(); analyser.fftSize = 2048;
+      masterGain.connect(analyser);
+    }
+    return master;
+  }
+
+  function startHum() {
+    if (humGain || !audio) return;
+    const g = audio.createGain(); g.gain.value = 0;
+    const lp = audio.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 210;
+    const o1 = audio.createOscillator(), o2 = audio.createOscillator();
+    o1.type = "sawtooth"; o1.frequency.value = 55;
+    o2.type = "sawtooth"; o2.frequency.value = 55.4;
+    o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(audioGraph());
+    o1.start(); o2.start();
+    humGain = g;
+    g.gain.setTargetAtTime(muted ? 0 : HUM_LEVEL, audio.currentTime + 0.3, 0.8);
+  }
+
+  function setHum(level) {
+    if (!audio || !humGain) return;
+    humGain.gain.setTargetAtTime(muted ? 0 : level, audio.currentTime, 0.12);
+  }
+
+  function ensureAudio() {
+    if (!audio) {
+      try { audio = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { audio = null; }
+    }
+    if (audio && audio.state === "suspended") audio.resume();
+    if (audio) startHum();
+    return audio;
+  }
+
+  function beep(freq, dur, type, gain, slideTo) {
+    if (!audio || muted) return;
+    try {
+      const o = audio.createOscillator(), g = audio.createGain();
+      const t = audio.currentTime;
+      o.type = type || "square";
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(gain || 0.03, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audioGraph() || audio.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    } catch (_) {}
+  }
+
+  let noiseBuf = null;
+  function noise(dur, gain, freq, q) {
+    if (!audio || muted) return;
+    try {
+      if (!noiseBuf) {
+        noiseBuf = audio.createBuffer(1, Math.floor(audio.sampleRate * 0.4), audio.sampleRate);
+        const d = noiseBuf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      }
+      const src = audio.createBufferSource(), bp = audio.createBiquadFilter(), g = audio.createGain();
+      src.buffer = noiseBuf;
+      bp.type = "bandpass"; bp.frequency.value = freq || 1800; bp.Q.value = q || 0.8;
+      const t = audio.currentTime;
+      g.gain.setValueAtTime(gain || 0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      src.connect(bp); bp.connect(g); g.connect(audioGraph() || audio.destination);
+      src.start(t); src.stop(t + dur);
+    } catch (_) {}
+  }
+
+  function boot() {
+    G = fresh();
+    startShift(startAt);
+  }
+
+  function startShift(i) {
+    const sh = SHIFTS[i];
+    G.shift = i;
+    SHIFT_LEN = sh.len;
+    FLIP_EVERY = flipOverride ? flipEvery : sh.flip;
+    G.items = []; G.customers = []; G.particles = [];
+    G.drag = null;
+    G.coins = 0; G.served = 0; G.strikes = 0; G.t = 0;
+    G.over = false; G.running = true; G.pick = null;
+    G.gravity = "down"; G.next = "left"; G.flipIdx = 0; G.timeToFlip = FIRST_FLIP;
+    G.strapped = [false, false, false];
+    G.charge = G.cap; G.chargeDelay = 0; G.chargeLock = 0;
+    G.cracked = [0, 1, 2].map(() => [false, false, false, false]);
+    G.combo = { count: 0, window: 0 }; G.maxCombo = 0; G.comboPop = 0;
+    G.flipWalkout = false; G.warned = false; G.shake = 0; G.hitStop = 0;
+    G.spawnIn = 2; G.glass = G.glassUp ? 1 : 0;
+
+    const types = Object.keys(TYPES);
+    const bag = [];
+    for (let i = 0; i < 12; i++) bag.push(types[i % types.length]);
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+    let k = 0;
+    for (let s = 0; s < 3; s++) {
+      for (let c = 0; c < 4; c++) {
+        G.items.push(makeItem(bag[k++], s, c));
+      }
+    }
+    spawnCustomer("cola");
+    G.started = true;
+    G.last = performance.now();
+    log("shift_start", { shift: i + 1, len: SHIFT_LEN, flip: FLIP_EVERY });
+  }
+
+  function spawnCustomer(type) {
+    if (G.customers.length >= 3) return;
+    const pool = Object.keys(TYPES);
+    G.customers.push({
+      id: ++uid, type: type || pool[(Math.random() * pool.length) | 0],
+      patience: 14, max: 14, state: "waiting", flash: 0
+    });
+  }
+
+  function doFlip() {
+    G.flipIdx = (G.flipIdx + 1) % CYCLE.length;
+    G.gravity = CYCLE[G.flipIdx];
+    G.next = CYCLE[(G.flipIdx + 1) % CYCLE.length];
+    G.timeToFlip = FLIP_EVERY;
+    G.shake = reduceMotion ? 0 : 0.12;
+    G.flipWalkout = false;
+    log("flip", { gravity: G.gravity });
+    noise(0.22, 0.05, 700, 0.6);
+    beep(G.gravity === "down" ? 200 : 120, 0.16, "sine", 0.035, 90);
+
+    if (G.gravity === "down") { restock(2); return; }
+
+    const armed = R.armClamps(G.charge, G.strapped, R.CLAMP_COST);
+    G.charge = armed.charge;
+    G.strapped = armed.strapped;
+    for (const s of armed.fired) log("clamp_fire", { shelf: s });
+    for (const s of armed.failed) { log("clamp_fail", { shelf: s }); beep(120, 0.1); }
+
+    const dir = G.gravity === "left" ? -1 : 1;
+    for (let s = 0; s < 3; s++) {
+      if (G.strapped[s]) continue;
+      const row = [0, 1, 2, 3].map(c => itemAt(s, c));
+      const plan = R.creepRow(row, dir);
+      if (plan.fell) fallItem(plan.fell, dir, s, plan.fellFrom);
+      for (const mv of plan.moves) {
+        const it = mv.item;
+        it.s = s; it.c = mv.to;
+        it.state = "sliding"; it.slideT = 0; it.dir = G.gravity;
+        it.fromX = it.x; it.toX = slotCenter(s, mv.to, it.type).x;
+      }
+    }
+  }
+
+  function restock(n) {
+    const empty = [];
+    for (let s = 0; s < 3; s++) {
+      for (let c = 0; c < 4; c++) {
+        if (!G.cracked[s][c] && !itemAt(s, c)) empty.push({ s, c });
+      }
+    }
+    const types = Object.keys(TYPES);
+    for (let i = 0; i < n && empty.length; i++) {
+      const k = (Math.random() * empty.length) | 0;
+      const spot = empty.splice(k, 1)[0];
+      const type = types[(Math.random() * types.length) | 0];
+      const it = makeItem(type, spot.s, spot.c);
+      it.alpha = 0.15;
+      G.items.push(it);
+      log("restock", { type, shelf: spot.s, slot: spot.c });
+    }
+    beep(300, 0.1, "triangle", 0.03);
+  }
+
+  function resetCombo() {
+    G.combo = R.comboStep(G.combo, 0, false, true, G.comboWindow);
+  }
+
+  function fallItem(it, dir, shelf, slot) {
+    it.state = "falling"; it.s = -1; it.c = -1;
+    it.vx = dir * 240; it.vy = 30;
+    if (shelf != null && shelf >= 0 && !G.cracked[shelf][slot]) {
+      if (G.glass > 0) {
+        G.glass--;
+        log("glass_saved", { shelf, slot });
+      } else {
+        G.cracked[shelf][slot] = true;
+        log("crack", { shelf, slot });
+        noise(0.18, 0.07, 2600, 1.2);
+        beep(1500, 0.06, "sine", 0.03, 900);
+        G.hitStop = reduceMotion ? 0 : 0.04;
+        const bx = it.x, by = it.y;
+        for (let k = 0; k < (reduceMotion ? 2 : 8); k++) {
+          G.particles.push({ x: bx + (Math.random() - 0.5) * it.w, y: by + (Math.random() - 0.5) * it.h,
+            vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 240,
+            life: 0.5 + Math.random() * 0.3, color: k % 3 === 0 ? "#EDE6D6" : TYPES[it.type].color });
+        }
+        const hit = G.flipWalkout ? -1 : G.customers.findIndex(c => c.type === it.type);
+        if (hit >= 0) {
+          G.flipWalkout = true;
+          G.customers[hit].state = "walkout";
+          G.strikes++;
+          resetCombo();
+          log("crack_walkout", { type: it.type });
+          beep(300, 0.32, "sawtooth", 0.045, 110);
+        }
+      }
+    }
+    log("lost_item", { type: it.type });
+    beep(110, 0.12, "square", 0.04);
+  }
+
+  function toggleStrap(s) {
+    if (G.chargeLock > 0) { beep(120, 0.08); log("strap_refused", { shelf: s, why: "locked" }); return; }
+    if (G.strapped[s]) {
+      G.strapped[s] = false;
+      beep(320, 0.05);
+      log("unstrap", { shelf: s });
+      return;
+    }
+    const engaged = G.strapped.filter(Boolean).length;
+    if (!R.canEngage({ charge: G.charge, lock: G.chargeLock }, engaged, G.maxStraps)) {
+      beep(120, 0.08);
+      log("strap_refused", { shelf: s, why: G.charge < R.MIN_ENGAGE ? "charge" : "limit" });
+      return;
+    }
+    G.strapped[s] = true;
+    beep(520, 0.06, "square", 0.04);
+    log("strap", { shelf: s, first: !G.events.some(e => e.kind === "strap") });
+  }
+
+  function serve(item, cust) {
+    if (item.type === cust.type) {
+      const mult = R.comboMultiplier(G.combo.count);
+      const pay = R.payout(TYPES[item.type].value, cust.patience / cust.max, mult);
+      G.coins += pay;
+      G.served++;
+      G.combo = R.comboStep(G.combo, 0, true, false, G.comboWindow);
+      G.maxCombo = Math.max(G.maxCombo, G.combo.count);
+      G.comboPop = 0.25;
+      log("serve", { type: item.type, coins: G.coins, mult, pay });
+      beep(880 + Math.min(4, G.combo.count) * 60, 0.07, "triangle", 0.05);
+      setTimeout(() => beep(1320 + Math.min(4, G.combo.count) * 60, 0.09, "triangle", 0.035), 55);
+      G.customers = G.customers.filter(c => c !== cust);
+      G.items = G.items.filter(i => i !== item);
+      return true;
+    }
+    cust.patience = Math.max(0, cust.patience - 3);
+    cust.flash = 0.35;
+    beep(140, 0.1, "square", 0.04);
+    return false;
+  }
+
+  function dropAt(p, it) {
+    if (!it) return;
+    const slot = slotFromPoint(p);
+    if (slot && G.cracked[slot.s][slot.c]) {
+      it.x = it.homeX; it.y = it.homeY; it.state = "slot"; it.slideT = 0;
+      G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.05);
+      beep(90, 0.08, "square", 0.04);
+      log("drop_refused", { shelf: slot.s, slot: slot.c });
+      return;
+    }
+    if (slot && !itemAt(slot.s, slot.c)) {
+      it.s = slot.s; it.c = slot.c; it.state = "slot"; it.slideT = 0;
+      it.pop = 1;
+      beep(320, 0.06, "triangle", 0.04);
+      noise(0.05, 0.025, 900, 1.4);
+      const q = slotCenter(it.s, it.c, it.type);
+      it.homeX = q.x; it.homeY = q.y; it.x = q.x; it.y = q.y;
+      return;
+    }
+    for (let i = 0; i < G.customers.length; i++) {
+      const r = custRect(i);
+      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) {
+        if (serve(it, G.customers[i])) return;
+        break;
+      }
+    }
+    it.x = it.homeX; it.y = it.homeY; it.state = "slot"; it.slideT = 0;
+  }
+
+  function pointerDown(e) {
+    if (!G) return;
+    if (G.title) { ensureAudio(); startGame(); return; }
+    if (G.over) {
+      if (G.pick) {
+        const p = toLogical(e);
+        for (let i = 0; i < G.pick.length; i++) {
+          const r = cardRect(i);
+          if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) {
+            applyUpgrade(G.pick[i]);
+            return;
+          }
+        }
+      }
+      return;
+    }
+    if (!G.running) return;
+    ensureAudio();
+    const p = toLogical(e);
+    for (let s = 0; s < 3; s++) {
+      const r = latchRect(s);
+      if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { toggleStrap(s); return; }
+    }
+    const hit = [...G.items].reverse().find(it =>
+      (it.state === "slot" || it.state === "sliding") &&
+      Math.abs(p.x - it.x) <= it.w / 2 && Math.abs(p.y - it.y) <= it.h / 2);
+    if (hit) {
+      ensureAudio();
+      beep(520, 0.04, "triangle", 0.03);
+      G.drag = hit; hit.state = "drag"; hit.slideT = 0;
+      hit.grab = { x: p.x - hit.x, y: p.y - hit.y };
+      G.items = G.items.filter(i => i !== hit).concat(hit);
+      log("first_pickup", { first: !G.events.some(x => x.kind === "first_pickup") });
+      canvas.setPointerCapture?.(e.pointerId);
+    }
+  }
+  function pointerMove(e) {
+    if (!G) return;
+    const p = toLogical(e);
+    if (G.over) {
+      let hot = -1;
+      if (G.pick) {
+        for (let i = 0; i < G.pick.length; i++) {
+          const r = cardRect(i);
+          if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) hot = i;
+        }
+      }
+      G.hover = hot;
+      canvas.style.cursor = hot >= 0 ? "pointer" : "default";
+      return;
+    }
+    if (G.drag) {
+      G.drag.x = p.x - G.drag.grab.x;
+      G.drag.y = p.y - G.drag.grab.y;
+      canvas.style.cursor = "grabbing";
+      return;
+    }
+    const overLatch = [0, 1, 2].some(s => {
+      const r = latchRect(s);
+      return p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+    });
+    const overItem = G.items.some(it => (it.state === "slot" || it.state === "sliding") &&
+      Math.abs(p.x - it.x) <= it.w / 2 && Math.abs(p.y - it.y) <= it.h / 2);
+    canvas.style.cursor = overItem ? "grab" : overLatch ? "pointer" : "default";
+  }
+  function pointerUp(e) {
+    if (!G || !G.drag) return;
+    const it = G.drag; G.drag = null;
+    canvas.style.cursor = "default";
+    dropAt(toLogical(e), it);
+    if (it.state === "drag") { it.state = "slot"; it.x = it.homeX; it.y = it.homeY; }
+  }
+  function toLogical(e) {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+  }
+
+  function update(dt) {
+    G.frameMs = G.frameMs * 0.9 + dt * 1000 * 0.1;
+    if (!G.started || G.over) return;
+    if (G.hitStop > 0) { G.hitStop = Math.max(0, G.hitStop - dt); return; }
+    G.t += dt;
+    if (G.t >= SHIFT_LEN) { endShift(); return; }
+    G.timeToFlip -= dt;
+    if (G.timeToFlip <= 0) doFlip();
+    if (G.timeToFlip <= WARN && !G.warned) {
+      G.warned = true; log("warn");
+      humDucked = true; setHum(HUM_LEVEL * 0.3);
+    }
+    if (G.timeToFlip > WARN && G.warned) { G.warned = false; }
+    if (G.timeToFlip > WARN && humDucked) { humDucked = false; setHum(HUM_LEVEL); }
+
+    const engaged = G.strapped.filter(Boolean).length;
+    const wasLocked = G.chargeLock > 0;
+    const ct = R.chargeTick({ charge: G.charge, delay: G.chargeDelay, lock: G.chargeLock }, dt, engaged,
+      { cap: G.cap, refill: G.refill });
+    G.charge = ct.charge; G.chargeDelay = ct.delay; G.chargeLock = ct.lock;
+    if (!wasLocked && G.chargeLock > 0) {
+      G.strapped = [false, false, false];
+      G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.08);
+      log("charge_empty");
+      beep(90, 0.3, "sawtooth", 0.06);
+    }
+    G.combo = R.comboStep(G.combo, dt, false, false, G.comboWindow);
+    G.comboPop = Math.max(0, G.comboPop - dt);
+
+    for (const it of G.items) {
+      if (it.state === "slot" && it.alpha < 1) {
+        it.alpha = Math.min(1, it.alpha + dt * 4);
+      }
+      if (it.pop) it.pop = Math.max(0, it.pop - dt / 0.06);
+      if (it.state === "sliding") {
+        it.slideT += dt / (TYPES[it.type].slide * 0.7);
+        const k = Math.min(1, it.slideT);
+        const e = 1 - Math.pow(1 - k, 3);
+        it.x = it.fromX + (it.toX - it.fromX) * e;
+        if (k >= 1) {
+          it.state = "slot"; it.slideT = 0; it.x = it.toX;
+          it.homeX = it.toX;
+        }
+      } else if (it.state === "falling") {
+        it.vx *= 0.98;
+        it.vy += 1500 * dt;
+        it.x += it.vx * dt; it.y += it.vy * dt;
+        it.alpha -= dt * 1.6;
+        if (it.alpha <= 0 || it.y > H + 80) {
+          if (it.y < MACHINE.y + MACHINE.h + 20) burst(it.x, it.y, TYPES[it.type].color);
+          it.dead = true;
+        }
+      }
+    }
+    G.items = G.items.filter(i => !i.dead);
+
+    const riskCol = G.next === "left" ? 0 : G.next === "right" ? 3 : -1;
+    for (const c of G.customers) {
+      const atRisk = G.timeToFlip <= WARN && riskCol >= 0 && G.items.some(i =>
+        i.type === c.type && i.c === riskCol && i.state !== "falling");
+      c.patience -= dt * (atRisk ? 1.8 : 1);
+      c.flash = Math.max(0, c.flash - dt);
+      if (c.patience <= 0) {
+        c.state = "walkout"; log("walkout", { type: c.type }); G.strikes++;
+        resetCombo(); beep(90, 0.25, "sawtooth", 0.05);
+      }
+    }
+    G.customers = G.customers.filter(c => c.state !== "walkout");
+    if (G.strikes >= 3) { endShift(); return; }
+
+    G.spawnIn -= dt;
+    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = 6; }
+
+    G.shake = Math.max(0, G.shake - dt);
+    for (const p of G.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
+    G.particles = G.particles.filter(p => p.life > 0);
+  }
+
+  function burst(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+      G.particles.push({ x, y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 220,
+                         life: 0.4 + Math.random() * 0.2, color });
+    }
+  }
+
+  function endShift() {
+    G.running = false; G.over = true;
+    const sh = SHIFTS[G.shift];
+    const stars = R.starsFor(G.coins, G.strikes, sh);
+    G.stars[G.shift] = Math.max(G.stars[G.shift] || 0, stars);
+    log("shift_end", { coins: G.coins, served: G.served, strikes: G.strikes, stars });
+    beep(240, 0.4, "triangle", 0.05);
+    G.pick = G.shift < SHIFTS.length - 1 ? pickTwoUpgrades() : null;
+  }
+
+  function pickTwoUpgrades() {
+    const pool = Object.keys(UPGRADES).filter(k => !G.owned.includes(k));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    return pool.slice(0, 2);
+  }
+
+  function applyUpgrade(key) {
+    if (key === "cap") G.cap += 30;
+    else if (key === "charge") G.refill = Math.round(G.refill * 1.6 * 10) / 10;
+    else if (key === "rail") G.maxStraps = 3;
+    else if (key === "glass") G.glassUp = true;
+    else if (key === "combo") G.comboWindow = 5.5;
+    else return;
+    G.owned.push(key);
+    log("upgrade", { key });
+    beep(720, 0.12, "triangle", 0.05);
+    if (G.shift + 1 < SHIFTS.length) startShift(G.shift + 1);
+    else G.pick = null;
+  }
+
+  // ---------- drawing ----------
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const C = { ink: "#17191A", panel: "#24282A", steel: "#6B7A78", cream: "#EDE6D6", ochre: "#E3B23C", oxide: "#C05B45", text: "#93A3A0" };
+  const fDisp = (px, w) => (w || 700) + " " + px + "px Archivo, ui-sans-serif, system-ui";
+  const fMono = (px, w) => (w || 500) + " " + px + "px Plex, ui-monospace, monospace";
+
+  function box(x, y, w, h, fill, stroke) {
+    ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); }
+  }
+
+  function hazard(x, y, w, h, alpha) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+    ctx.globalAlpha = alpha; ctx.strokeStyle = C.ochre; ctx.lineWidth = 7;
+    for (let i = -h; i < w + h; i += 16) {
+      ctx.beginPath(); ctx.moveTo(x + i, y + h); ctx.lineTo(x + i + h, y); ctx.stroke();
+    }
+    ctx.restore(); ctx.globalAlpha = 1;
+  }
+
+  function rivet(x, y) {
+    ctx.beginPath(); ctx.arc(x, y, 2.4, 0, Math.PI * 2); ctx.fillStyle = C.steel; ctx.fill();
+    ctx.beginPath(); ctx.arc(x - 0.6, y - 0.6, 0.9, 0, Math.PI * 2); ctx.fillStyle = "rgba(255,255,255,.28)"; ctx.fill();
+  }
+
+  function itemPath(shape, x, y, w, h) {
+    ctx.beginPath();
+    if (shape === "bag") {
+      ctx.moveTo(x + 4, y + 6);
+      for (let i = 1; i <= 4; i++) ctx.lineTo(x + 4 + (w - 8) * i / 4, y + 6 + (i % 2 ? -2 : 1));
+      ctx.lineTo(x + w - 4, y + h - 7);
+      for (let i = 4; i >= 0; i--) ctx.lineTo(x + 4 + (w - 8) * i / 4, y + h - 7 + (i % 2 ? 2 : -1));
+      ctx.lineTo(x + 4, y + 6);
+      ctx.closePath();
+    } else if (shape === "bottle") {
+      const n = w * 0.34;
+      ctx.moveTo(x + (w - n) / 2, y + 3);
+      ctx.lineTo(x + (w + n) / 2, y + 3);
+      ctx.lineTo(x + (w + n) / 2, y + h * 0.26);
+      ctx.lineTo(x + w - 4, y + h * 0.40);
+      ctx.lineTo(x + w - 4, y + h - 4);
+      ctx.lineTo(x + 4, y + h - 4);
+      ctx.lineTo(x + 4, y + h * 0.40);
+      ctx.lineTo(x + (w - n) / 2, y + h * 0.26);
+      ctx.closePath();
+    } else if (shape === "tall") {
+      const n = w * 0.30;
+      ctx.moveTo(x + (w - n) / 2, y + 5);
+      ctx.lineTo(x + (w + n) / 2, y + 5);
+      ctx.lineTo(x + (w + n) / 2, y + h * 0.22);
+      ctx.lineTo(x + w - 5, y + h * 0.36);
+      ctx.lineTo(x + w - 5, y + h - 4);
+      ctx.lineTo(x + 5, y + h - 4);
+      ctx.lineTo(x + 5, y + h * 0.36);
+      ctx.lineTo(x + (w - n) / 2, y + h * 0.22);
+      ctx.closePath();
+    } else {
+      ctx.moveTo(x + 5, y + 7); ctx.lineTo(x + w - 5, y + 7);
+      ctx.lineTo(x + w - 3, y + 11); ctx.lineTo(x + w - 3, y + h - 11);
+      ctx.lineTo(x + w - 5, y + h - 7); ctx.lineTo(x + 5, y + h - 7);
+      ctx.lineTo(x + 3, y + h - 11); ctx.lineTo(x + 3, y + 11);
+      ctx.closePath();
+    }
+  }
+
+  function drawItem(it, dragged) {
+    const t = TYPES[it.type];
+    ctx.save();
+    ctx.globalAlpha = dragged ? 0.92 : Math.max(0, it.alpha);
+    const pop = reduceMotion ? 1 : 1 + 0.12 * (it.pop || 0);
+    if (dragged || pop !== 1) {
+      ctx.translate(it.x, it.y);
+      ctx.scale(dragged ? 1.06 * pop : pop, dragged ? 1.06 * pop : pop);
+      ctx.translate(-it.x, -it.y);
+    }
+    const x = it.x - it.w / 2, y = it.y - it.h / 2, w = it.w, h = it.h;
+
+    itemPath(t.shape, x, y, w, h);
+    ctx.fillStyle = t.color; ctx.fill();
+    ctx.strokeStyle = "rgba(10,12,12,.85)"; ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.save();
+    itemPath(t.shape, x, y, w, h); ctx.clip();
+    if (t.shape === "can") {
+      ctx.fillStyle = "rgba(0,0,0,.22)";
+      ctx.fillRect(x + 3, y + 7, w - 6, 3);
+      ctx.fillRect(x + 3, y + h - 10, w - 6, 3);
+    } else if (t.shape === "bottle" || t.shape === "tall") {
+      const n = w * (t.shape === "bottle" ? 0.34 : 0.30);
+      ctx.fillStyle = "rgba(0,0,0,.28)";
+      ctx.fillRect(x + (w - n) / 2, y + 3, n, 3);
+    }
+    const by = y + h * 0.42, bh = Math.max(13, h * 0.22);
+    ctx.fillStyle = C.cream; ctx.fillRect(x, by, w, bh);
+    ctx.fillStyle = "rgba(12,14,14,.55)";
+    ctx.fillRect(x, by, w, 1);
+    ctx.fillRect(x, by + bh - 1, w, 1);
+    ctx.fillStyle = t.ink;
+    ctx.font = fDisp(8); ctx.textAlign = "left";
+    ctx.fillText(t.label, x + 6, by + bh * 0.74);
+    ctx.textAlign = "right"; ctx.font = fMono(7);
+    ctx.fillText("$" + t.value, x + w - 6, by + bh * 0.74);
+    ctx.fillStyle = "rgba(255,255,255,.14)";
+    ctx.fillRect(x + 7, y + 12, 3, h - 30);
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function drawCustomer(c, i) {
+    const r = custRect(i), t = TYPES[c.type];
+    const low = c.patience < 4;
+    box(r.x, r.y, r.w, r.h, "#1F2325", c.flash > 0 ? C.oxide : "#39403F");
+    if (low) {
+      ctx.globalAlpha = 0.35 + 0.3 * Math.abs(Math.sin(G.t * 7));
+      ctx.strokeStyle = C.oxide; ctx.lineWidth = 2;
+      ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      ctx.globalAlpha = 1;
+    }
+    const fx = r.x + 30, fy = r.y + 42;
+    ctx.fillStyle = "#4C5654";
+    ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(fx - 17, r.y + r.h - 8);
+    ctx.lineTo(fx - 12, fy + 12);
+    ctx.lineTo(fx + 12, fy + 12);
+    ctx.lineTo(fx + 17, r.y + r.h - 8);
+    ctx.closePath(); ctx.fill();
+    const bx = r.x + 58, by = r.y + 14;
+    ctx.fillStyle = C.cream; ctx.fillRect(bx, by, 120, 42);
+    ctx.fillStyle = t.color; ctx.fillRect(bx + 8, by + 9, 24, 24);
+    ctx.fillStyle = "#55504B"; ctx.font = fMono(7); ctx.textAlign = "left";
+    ctx.fillText("WANTS", bx + 40, by + 16);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(12);
+    ctx.fillText(t.label, bx + 40, by + 33);
+    const pw = r.w - 72, px = r.x + 58, py = r.y + 70;
+    box(px, py, pw, 7, "#141718");
+    const frac = Math.max(0, c.patience / c.max);
+    ctx.fillStyle = frac > 0.5 ? C.cream : frac > 0.25 ? C.ochre : C.oxide;
+    ctx.fillRect(px, py, pw * frac, 7);
+    ctx.fillStyle = C.ink;
+    for (let k = 1; k < 4; k++) ctx.fillRect(px + pw * k / 4, py, 1, 7);
+  }
+
+  function drawHud() {
+    ctx.textAlign = "left";
+    ctx.fillStyle = C.text; ctx.font = fMono(9);
+    ctx.fillText("CREDITS", 40, 22);
+    ctx.fillStyle = C.cream; ctx.font = fDisp(26);
+    ctx.fillText("$" + G.coins, 40, 50);
+    ctx.fillStyle = C.text; ctx.font = fMono(9);
+    ctx.fillText("SERVED " + String(G.served).padStart(2, "0") + "   WALKOUTS " + G.strikes + "/3" +
+      (muted ? "   SOUND OFF" : ""), 40, 68);
+
+    const barX = 250, barY = 30, barW = 170, barH = 9;
+    ctx.fillStyle = C.text; ctx.font = fMono(9);
+    ctx.fillText(G.chargeLock > 0 ? "CLAMP LOCKED" : "CLAMP", barX, 22);
+    box(barX, barY, barW, barH, "#141718", "#39403F");
+    const frac = Math.max(0, Math.min(1, G.charge / G.cap));
+    ctx.fillStyle = G.chargeLock > 0 ? C.oxide : frac < 0.25 ? C.oxide : C.ochre;
+    ctx.fillRect(barX + 1, barY + 1, (barW - 2) * frac, barH - 2);
+    ctx.fillStyle = C.ink;
+    for (let k = 1; k < 5; k++) ctx.fillRect(barX + barW * k / 5, barY + 1, 1, barH - 2);
+    ctx.fillStyle = C.text; ctx.font = fMono(9); ctx.textAlign = "right";
+    ctx.fillText(String(Math.round(G.charge)), barX + barW, 22);
+
+    const left = Math.max(0, SHIFT_LEN - G.t);
+    ctx.textAlign = "center";
+    ctx.fillStyle = left < 10 ? C.ochre : C.cream; ctx.font = fDisp(26);
+    ctx.fillText(left.toFixed(1), 480, 46);
+    ctx.fillStyle = C.text; ctx.font = fMono(9);
+    ctx.fillText("SHIFT " + (G.shift + 1) + " / " + SHIFTS.length, 480, 64);
+
+    if (G.combo.count > 0) {
+      const pop = 1 + (G.comboPop > 0 ? 0.16 * (G.comboPop / 0.25) : 0);
+      ctx.save();
+      ctx.translate(600, 44); ctx.scale(pop, pop);
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(20); ctx.textAlign = "left";
+      ctx.fillText("x" + R.comboMultiplier(G.combo.count).toFixed(1), 0, 0);
+      ctx.restore();
+      ctx.fillStyle = C.text; ctx.font = fMono(8); ctx.textAlign = "left";
+      ctx.fillText("COMBO", 600, 60);
+    }
+
+    drawDial(872, 42, 24);
+  }
+
+  function drawDial(cx, cy, r) {
+    const warn = G.timeToFlip <= WARN;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = "#141718"; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = warn ? C.ochre : C.steel; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy);
+    for (let k = 0; k < 12; k++) {
+      const a = k * Math.PI / 6;
+      ctx.strokeStyle = "rgba(107,122,120,.55)"; ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * (r - 5), Math.sin(a) * (r - 5));
+      ctx.lineTo(Math.cos(a) * (r - 2), Math.sin(a) * (r - 2));
+      ctx.stroke();
+    }
+    const dirs = { left: Math.PI, right: 0, down: Math.PI / 2, up: -Math.PI / 2 };
+    ctx.rotate(dirs[G.gravity]);
+    ctx.strokeStyle = warn ? C.ochre : C.cream; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(r - 7, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(r - 7, -4); ctx.lineTo(r - 1, 0); ctx.lineTo(r - 7, 4); ctx.closePath();
+    ctx.fillStyle = warn ? C.ochre : C.cream; ctx.fill();
+    ctx.restore();
+    ctx.beginPath(); ctx.arc(cx, cy, 2.2, 0, Math.PI * 2); ctx.fillStyle = C.steel; ctx.fill();
+    ctx.textAlign = "center"; ctx.fillStyle = C.text; ctx.font = fMono(9);
+    ctx.fillText(warn ? "FLIP " + Math.max(0, G.timeToFlip).toFixed(1) : "GRAVITY", cx, cy + r + 16);
+    ctx.fillText("NEXT " + G.next.toUpperCase(), cx, cy + r + 28);
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    if (G.shake > 0) ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5);
+
+    ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(36,40,42,.85)"; ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
+    for (let y = 0; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+    ctx.fillStyle = C.panel; ctx.fillRect(0, 560, W, 40);
+
+    const M = MACHINE;
+    box(M.x - 14, M.y - 14, M.w + 28, M.h + 28, C.panel, C.steel);
+    rivet(M.x - 8, M.y - 8); rivet(M.x + M.w + 8, M.y - 8);
+    rivet(M.x - 8, M.y + M.h + 8); rivet(M.x + M.w + 8, M.y + M.h + 8);
+
+    box(M.x, M.y, M.w, M.h, "#1D2021");
+
+    box(M.x + 8, M.y - 13, 244, 18, C.cream);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(9); ctx.textAlign = "left";
+    ctx.fillText("UNIT 07  ·  CHAOS KIOSK", M.x + 18, M.y - 0.5);
+    ctx.textAlign = "right"; ctx.font = fMono(7); ctx.fillStyle = C.steel;
+    ctx.fillText("RATED 4 TONNES", M.x + M.w - 16, M.y - 1);
+
+    ctx.strokeStyle = C.steel; ctx.lineWidth = 2;
+    const br = 16;
+    ctx.beginPath();
+    ctx.moveTo(M.x + 6, M.y + br); ctx.lineTo(M.x + 6, M.y + 6); ctx.lineTo(M.x + br, M.y + 6);
+    ctx.moveTo(M.x + M.w - br, M.y + 6); ctx.lineTo(M.x + M.w - 6, M.y + 6); ctx.lineTo(M.x + M.w - 6, M.y + br);
+    ctx.moveTo(M.x + 6, M.y + M.h - br); ctx.lineTo(M.x + 6, M.y + M.h - 6); ctx.lineTo(M.x + br, M.y + M.h - 6);
+    ctx.moveTo(M.x + M.w - br, M.y + M.h - 6); ctx.lineTo(M.x + M.w - 6, M.y + M.h - 6); ctx.lineTo(M.x + M.w - 6, M.y + M.h - br);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(M.x + 4, M.y + 38, M.w - 8, M.h - 70); ctx.clip();
+    ctx.strokeStyle = "rgba(237,230,214,.05)"; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(M.x + 40, M.y + 40); ctx.lineTo(M.x + 150, M.y + M.h); ctx.stroke();
+    ctx.restore();
+
+    hazard(M.x + 4, M.y + M.h - 26, M.w - 8, 14, 0.45);
+    ctx.fillStyle = C.steel;
+    ctx.fillRect(M.x + 4, M.y + M.h - 12, M.w - 8, 6);
+    ctx.fillStyle = C.cream;
+    ctx.fillRect(M.x + M.w / 2 - 46, M.y + M.h - 24, 92, 13);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(7); ctx.textAlign = "center";
+    ctx.fillText("SERVICE TRAY", M.x + M.w / 2, M.y + M.h - 14);
+
+    for (let s = 0; s < 3; s++) {
+      ctx.fillStyle = C.steel;
+      ctx.fillRect(M.x + 18, SHELF_Y[s], M.w - 36, 6);
+      ctx.fillStyle = "rgba(0,0,0,.5)";
+      ctx.fillRect(M.x + 18, SHELF_Y[s] + 6, M.w - 36, 3);
+      for (let c = 0; c < 4; c++) {
+        const sx = COL_X(c) + 5, sy = SHELF_Y[s] - SLOT_H - 2, sw = SLOT_W - 10, sh = SLOT_H;
+        ctx.strokeStyle = "rgba(107,122,120,.28)"; ctx.lineWidth = 1;
+        ctx.strokeRect(sx + 0.5, sy + 0.5, sw, sh);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy + 6); ctx.lineTo(sx + 6, sy);
+        ctx.moveTo(sx + sw, sy + 6); ctx.lineTo(sx + sw - 6, sy);
+        ctx.stroke();
+        if (G.cracked[s][c]) {
+          ctx.fillStyle = "rgba(29,32,33,.85)";
+          ctx.fillRect(sx, sy, sw, sh);
+          const cx0 = sx + sw / 2 - 6, cy0 = sy + sh / 2 - 4;
+          ctx.fillStyle = "rgba(237,230,214,.20)";
+          ctx.beginPath(); ctx.arc(cx0, cy0, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "rgba(237,230,214,.5)"; ctx.lineWidth = 1;
+          const spokes = [[0.6, 1.7], [2.1, 2.9], [3.4, 4.2], [4.7, 5.4], [5.8, 0.2]];
+          for (const sp of spokes) {
+            ctx.beginPath();
+            ctx.moveTo(cx0 + Math.cos(sp[0]) * 5, cy0 + Math.sin(sp[0]) * 5);
+            ctx.lineTo(cx0 + Math.cos(sp[1]) * 30, cy0 + Math.sin(sp[1]) * 22);
+            ctx.stroke();
+          }
+          ctx.strokeStyle = "rgba(237,230,214,.28)";
+          ctx.beginPath(); ctx.arc(cx0, cy0, 17, 0.4, 1.4); ctx.stroke();
+          ctx.beginPath(); ctx.arc(cx0, cy0, 24, 3.1, 3.9); ctx.stroke();
+          ctx.fillStyle = "rgba(237,230,214,.55)";
+          ctx.beginPath(); ctx.moveTo(sx + 12, sy + sh - 10); ctx.lineTo(sx + 20, sy + sh - 16); ctx.lineTo(sx + 22, sy + sh - 9); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(sx + 34, sy + sh - 8); ctx.lineTo(sx + 40, sy + sh - 14); ctx.lineTo(sx + 43, sy + sh - 8); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = C.oxide; ctx.font = fDisp(7); ctx.textAlign = "center";
+          ctx.fillText("VOID", sx + sw - 20, sy + 12);
+        }
+      }
+      const r = latchRect(s), on = G.strapped[s];
+      const locked = G.chargeLock > 0;
+      box(r.x, r.y, r.w, r.h, "#232829", C.steel);
+      ctx.fillStyle = on ? C.ochre : C.cream;
+      ctx.font = fDisp(10); ctx.textAlign = "center";
+      ctx.fillText(String(s + 1), r.x + r.w / 2, r.y + 15);
+      if (on) {
+        ctx.fillStyle = C.ochre;
+        ctx.fillRect(r.x + 4, r.y + 22, r.w - 8, 12);
+      } else {
+        ctx.strokeStyle = locked ? C.oxide : C.steel;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(r.x + 4.75, r.y + 22.75, r.w - 9.5, 10.5);
+      }
+    }
+
+    if (G.timeToFlip <= WARN && (G.next === "left" || G.next === "right")) {
+      const col = G.next === "left" ? 0 : 3;
+      const a = 0.10 + 0.07 * Math.abs(Math.sin(G.t * 7));
+      for (let s = 0; s < 3; s++) {
+        if (G.strapped[s]) continue;
+        hazard(COL_X(col) + 4, SHELF_Y[s] - SLOT_H - 4, SLOT_W - 8, SLOT_H + 2, a);
+        ctx.strokeStyle = "rgba(192,91,69,.65)"; ctx.lineWidth = 1.5;
+        ctx.strokeRect(COL_X(col) + 4.5, SHELF_Y[s] - SLOT_H - 3.5, SLOT_W - 9, SLOT_H + 1);
+      }
+      const ax = G.next === "left" ? M.x + 26 : M.x + M.w - 26;
+      const dx = G.next === "left" ? 10 : -10;
+      ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(G.t * 7));
+      ctx.fillStyle = C.oxide;
+      ctx.beginPath();
+      ctx.moveTo(ax, M.y + 44); ctx.lineTo(ax + dx, M.y + 34); ctx.lineTo(ax + dx, M.y + 54);
+      ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(M.x, M.y + 38, M.w, M.h - 62); ctx.clip();
+    for (const it of G.items) {
+      if (it.state === "drag") continue;
+      drawItem(it);
+    }
+    ctx.restore();
+
+    G.customers.forEach((c, i) => drawCustomer(c, i));
+
+    for (const p of G.particles) {
+      ctx.save();
+      ctx.translate(p.x, p.y); ctx.rotate((p.x + p.y) * 0.05 + p.life * 6);
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2.2));
+      ctx.fillStyle = p.color;
+      ctx.fillRect(-3, -2, 6, 4);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    if (G.drag) drawItem(G.drag, true);
+
+    if (G.title) {
+      ctx.restore();
+      drawTitle();
+      return;
+    }
+
+    drawHud();
+    ctx.restore();
+
+    if (G.over) drawResults();
+  }
+
+  function drawTitle() {
+    ctx.fillStyle = "rgba(23,25,26,.72)";
+    ctx.fillRect(0, 0, W, H);
+    const P = { x: 76, y: 148, w: 486, h: 306 };
+    box(P.x, P.y, P.w, P.h, "rgba(23,25,26,.94)", C.steel);
+    ctx.strokeStyle = C.ochre; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(P.x + 8, P.y + 26); ctx.lineTo(P.x + 8, P.y + 8); ctx.lineTo(P.x + 26, P.y + 8);
+    ctx.stroke();
+    ctx.textAlign = "left";
+    ctx.fillStyle = C.ochre; ctx.font = fMono(10);
+    ctx.fillText("UNIT 07   ·   DECK 4   ·   AUTOMAT", P.x + 28, P.y + 40);
+    ctx.fillStyle = C.cream; ctx.font = fDisp(58);
+    ctx.fillText("CHAOS", P.x + 26, P.y + 110);
+    ctx.fillText("KIOSK", P.x + 26, P.y + 168);
+    ctx.fillStyle = C.ochre; ctx.fillRect(P.x + 28, P.y + 190, 96, 3);
+    ctx.fillStyle = C.text; ctx.font = fMono(12);
+    ctx.fillText("Gravity turns every twelve seconds.", P.x + 28, P.y + 222);
+    ctx.fillText("Strap what you cannot afford to lose.", P.x + 28, P.y + 242);
+    ctx.fillStyle = C.steel; ctx.font = fMono(9);
+    ctx.fillText("M SOUND   ·   R RESTART", P.x + 28, P.y + 276);
+  }
+
+  function starRow(cx, y, count, size) {
+    const total = 3 * size + 2 * 12;
+    for (let i = 0; i < 3; i++) {
+      const x = cx - total / 2 + i * (size + 12) + size / 2;
+      ctx.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const rad = k % 2 ? size * 0.42 : size;
+        const a = -Math.PI / 2 + k * Math.PI / 5;
+        ctx[k ? "lineTo" : "moveTo"](x + Math.cos(a) * rad, y + Math.sin(a) * rad);
+      }
+      ctx.closePath();
+      if (i < count) {
+        ctx.fillStyle = C.ochre; ctx.fill();
+        ctx.strokeStyle = C.ink; ctx.lineWidth = 1.5; ctx.stroke();
+      } else {
+        ctx.strokeStyle = "rgba(23,25,26,.25)"; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+    }
+  }
+
+  function cardRect(i) { return { x: 210 + i * 286, y: 280, w: 266, h: 104 }; }
+
+  function drawCard(key, i) {
+    const r = cardRect(i), u = UPGRADES[key], hot = G.hover === i;
+    box(r.x, r.y, r.w, r.h, hot ? "#F7F0E0" : C.cream, C.ink);
+    ctx.save();
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = hot ? C.ink : "rgba(23,25,26,.55)";
+    ctx.strokeRect(r.x + 4.5, r.y + 4.5, r.w - 9, r.h - 9);
+    ctx.restore();
+    ctx.textAlign = "left";
+    ctx.fillStyle = C.ink; ctx.font = fDisp(14);
+    ctx.fillText(u.name, r.x + 18, r.y + 34);
+    ctx.fillStyle = "#5A5350"; ctx.font = fMono(10);
+    ctx.fillText(u.desc, r.x + 18, r.y + 56);
+    box(r.x + 18, r.y + 74, 20, 20, hot ? C.ochre : "#E7DFCD", C.ink);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(11); ctx.textAlign = "center";
+    ctx.fillText(String(i + 1), r.x + 28, r.y + 89);
+  }
+
+  function drawResults() {
+    ctx.fillStyle = "rgba(10,11,11,.55)"; ctx.fillRect(0, 0, W, H);
+    const T = { x: 180, y: 74, w: 600, h: 452 };
+    ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(T.x + 6, T.y + 8, T.w, T.h);
+    box(T.x, T.y, T.w, T.h, C.cream, C.ink);
+
+    ctx.fillStyle = C.cream;
+    for (let x = T.x + 10; x < T.x + T.w - 6; x += 12) {
+      ctx.beginPath(); ctx.arc(x, T.y, 4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+    ctx.fillText("UNIT 07 · SHIFT REPORT", 480, T.y + 26);
+
+    const last = G.shift >= SHIFTS.length - 1;
+    ctx.fillStyle = C.ink; ctx.font = fDisp(26);
+    ctx.fillText(G.pick ? "SHIFT " + (G.shift + 1) + " CLEAR" : (last ? "RUN COMPLETE" : "SHIFT OVER"), 480, T.y + 60);
+
+    ctx.strokeStyle = "rgba(23,25,26,.35)"; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath(); ctx.moveTo(T.x + 40, T.y + 76); ctx.lineTo(T.x + T.w - 40, T.y + 76); ctx.stroke();
+    ctx.setLineDash([]);
+
+    if (G.pick) {
+      starRow(480, T.y + 112, G.stars[G.shift], 20);
+      ctx.fillStyle = C.ink; ctx.font = fMono(11);
+      ctx.fillText("$" + G.coins + "   " + G.served + " SERVED   " + G.strikes + " WALKOUTS   COMBO x" +
+        R.comboMultiplier(G.maxCombo).toFixed(1), 480, T.y + 156);
+      ctx.font = fDisp(12);
+      ctx.fillText("CHOOSE ONE UPGRADE", 480, T.y + 190);
+      G.pick.forEach((k, i) => drawCard(k, i));
+      ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
+      ctx.fillText("click a card, or press 1 / 2", 480, T.y + 330);
+    } else {
+      const total = G.stars.reduce((a, b) => a + b, 0);
+      starRow(480, T.y + 118, 0, 18);
+      ctx.fillStyle = C.ink; ctx.font = fDisp(40);
+      ctx.fillText(total + " / 9", 480, T.y + 168);
+      ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
+      ctx.fillText("STARS", 480, T.y + 186);
+      ctx.fillStyle = C.ink; ctx.font = fMono(11);
+      ctx.fillText(G.owned.length ? "UPGRADES: " + G.owned.map(k => UPGRADES[k].name).join(" · ") : "NO UPGRADES", 480, T.y + 236);
+      ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
+      ctx.fillText("press R to run it again  ·  E to export the session log", 480, T.y + 300);
+    }
+
+    const bars = [];
+    for (let i = 0; i < 34; i++) bars.push((i % 5 === 0) ? 3 : (i % 3 === 0) ? 2 : 1);
+    const barcodeW = bars.reduce((a, b) => a + b + 3, -3);
+    let bx = 480 - barcodeW / 2;
+    ctx.fillStyle = "rgba(23,25,26,.75)";
+    for (const wgt of bars) { ctx.fillRect(bx, T.y + 366, wgt, 30); bx += wgt + 3; }
+    ctx.fillStyle = "#55504B"; ctx.font = fMono(7); ctx.textAlign = "center";
+    ctx.fillText("07-" + String(G.shift + 1).padStart(2, "0") + "-" + String(G.coins).padStart(3, "0"), 480, T.y + 412);
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    let dt = (now - G.last) / 1000;
+    if (!isFinite(dt) || dt < 0) dt = 0;
+    dt = Math.min(0.05, dt);
+    G.last = now;
+    if (!paused) update(dt);
+    draw();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (!audio) return;
+    if (document.hidden) audio.suspend(); else audio.resume();
+  });
+
+  canvas.addEventListener("pointerdown", pointerDown);
+  canvas.addEventListener("pointermove", pointerMove);
+  canvas.addEventListener("pointerup", pointerUp);
+  canvas.addEventListener("pointercancel", pointerUp);
+
+  window.addEventListener("keydown", e => {
+    const k = e.key.toLowerCase();
+    if (k === "m") {
+      muted = !muted;
+      if (!muted) ensureAudio();
+      setHum(HUM_LEVEL * (humDucked ? 0.3 : 1));
+      log("mute", { muted });
+      return;
+    }
+    if (G && G.title) { ensureAudio(); startGame(); return; }
+    if (k === "r") { restart(); return; }
+    if (k === "e") { downloadCsv(); return; }
+    if (G && G.over) {
+      if (G.pick && (k === "1" || k === "2")) {
+        const choice = G.pick[Number(k) - 1];
+        if (choice) applyUpgrade(choice);
+      }
+      return;
+    }
+    if (!G) return;
+    if (["1", "2", "3"].includes(k)) toggleStrap(Number(k) - 1);
+  });
+
+  function startGame() {
+    if (!G.title) return;
+    G.title = false;
+    paused = false;
+    G.last = performance.now();
+    startCard.classList.add("hidden");
+    boot();
+    beep(440, 0.12, "triangle", 0.05, 660);
+  }
+
+  function restart() {
+    startCard.classList.add("hidden");
+    G.title = false;
+    paused = false;
+    G.last = performance.now();
+    boot();
+  }
+  goBtn.addEventListener("click", startGame);
+
+  G = fresh();
+  if (blind) {
+    startCard.classList.add("hidden");
+    boot();
+  } else {
+    startShift(startAt);
+    G.title = true;
+    paused = true;
+  }
+  requestAnimationFrame(frame);
+
+  function csvText() {
+    const esc = v => `"${String(v).replace(/"/g, '""')}"`;
+    const rows = [["participant", "session", "at_ms", "kind", "data"]];
+    for (const e of G.events) {
+      const { kind, at, ...rest } = e;
+      rows.push([G.participant, G.session, at, kind, JSON.stringify(rest)]);
+    }
+    rows.push([G.participant, G.session, Math.round(G.t * 1000), "summary",
+               JSON.stringify({ coins: G.coins, served: G.served, strikes: G.strikes,
+                                shift: G.shift + 1, stars: G.stars.reduce((a, b) => a + b, 0),
+                                maxCombo: G.maxCombo,
+                                cracks: G.cracked.flat().filter(Boolean).length,
+                                flipEvery: FLIP_EVERY, itemsLeft: G.items.filter(i => i.state === "slot").length })]);
+    return rows.map(r => r.map(esc).join(",")).join("\n");
+  }
+
+  function downloadCsv() {
+    try {
+      const blob = new Blob([csvText()], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `chaos-kiosk-${G.participant}-${G.session}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (_) {}
+  }
+
+  window.__kiosk = {
+    state: () => ({
+      gravity: G.gravity, next: G.next, timeToFlip: +G.timeToFlip.toFixed(2),
+      coins: G.coins, served: G.served, strikes: G.strikes,
+      shift: G.shift + 1, stars: [...G.stars], owned: [...G.owned], pick: G.pick ? [...G.pick] : null,
+      shake: G.shake, hitStop: G.hitStop, particles: G.particles.length, title: !!G.title,
+      len: SHIFT_LEN, cap: G.cap, refill: G.refill, maxStraps: G.maxStraps, glass: G.glass, comboWindow: G.comboWindow,
+      charge: +G.charge.toFixed(1), chargeLock: +G.chargeLock.toFixed(2),
+      combo: G.combo.count, maxCombo: G.maxCombo,
+      cracked: G.cracked.map(r => r.slice()),
+      strapped: [...G.strapped], t: +G.t.toFixed(2), over: G.over, frameMs: +G.frameMs.toFixed(1),
+      participant: G.participant, session: G.session, flipEvery: FLIP_EVERY,
+      items: G.items.map(i => ({ type: i.type, s: i.s, c: i.c, state: i.state, slideT: +i.slideT.toFixed(2), x: Math.round(i.x), y: Math.round(i.y) })),
+      customers: G.customers.map(c => ({ type: c.type, patience: +c.patience.toFixed(1) }))
+    }),
+    forceFlip: () => { G.timeToFlip = 0.001; },
+    spawn: t => spawnCustomer(t),
+    place: (t, s, c) => { if (!itemAt(s, c)) G.items.push(makeItem(t, s, c)); },
+    log: () => G.events.slice(),
+    endShiftNow: () => endShift(),
+    audioPeak: () => {
+      if (!analyser) return 0;
+      const d = new Float32Array(analyser.fftSize);
+      analyser.getFloatTimeDomainData(d);
+      let p = 0;
+      for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i]));
+      return p;
+    },
+    humLevel: () => (humGain ? humGain.gain.value : 0),
+    pause: () => { paused = true; },
+    resume: () => { paused = false; G.last = performance.now(); },
+    tick: sec => { const step = 1 / 60; for (let t = 0; t < sec; t += step) update(step); },
+    strapShelf: s => { if (!G.strapped[s]) toggleStrap(s); },
+    setCharge: v => { G.charge = Math.max(0, Math.min(R.CAP, v)); },
+    serveMatch: () => {
+      for (const c of G.customers) {
+        const it = G.items.find(i => i.state === "slot" && i.type === c.type);
+        if (it) { serve(it, c); return true; }
+      }
+      return false;
+    },
+    csv: () => csvText(),
+    chooseUpgrade: key => applyUpgrade(key),
+    goShift: i => startShift(i),
+    reset: () => boot()
+  };
+})();
+</script>
+</body>
+</html>
