@@ -985,8 +985,10 @@
     if (G.shift >= SHIFTS.length - 1 && !G.credited) {
       G.credited = true;
       G.earned = G.run.coins;
+      const before = (SAVE.best || []).reduce((a, b) => a + b, 0);
       SAVE = R.earn(SAVE, G.run.coins, { serves: G.run.serves, catches: G.run.catches,
                                          walkouts: G.run.walkouts, best: G.stars });
+      G.newBest = (SAVE.best || []).reduce((a, b) => a + b, 0) > before;
       persist();
     }
     beep(240, 0.4, "triangle", 0.05);
@@ -1631,6 +1633,16 @@
       ctx.fillText("click a card, or press 1 / 2", 480, T.y + 330);
     } else {
       const total = G.stars.reduce((a, b) => a + b, 0);
+      if (G.newBest) {
+        ctx.save();
+        ctx.translate(T.x + T.w - 92, T.y + 62); ctx.rotate(-0.16);
+        ctx.strokeStyle = C.oxide; ctx.lineWidth = 2;
+        ctx.strokeRect(-58, -17, 116, 34);
+        ctx.strokeRect(-54, -13, 108, 26);
+        ctx.fillStyle = C.oxide; ctx.font = fDisp(17); ctx.textAlign = "center";
+        ctx.fillText("NEW BEST", 0, 6);
+        ctx.restore();
+      }
       starRow(480, T.y + 118, 0, 18);
       ctx.fillStyle = C.ink; ctx.font = fDisp(40);
       ctx.fillText(total + " / 9", 480, T.y + 168);
