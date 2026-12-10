@@ -47,8 +47,8 @@ but it is meant for a mouse and a keyboard.
   the plan and the catch is the emergency.
 - **Overdrive**: at 68 % of every shift the machine speeds up, the queue tightens
   and the klaxon goes.
-- **Service mode.** The game opens on the kiosk's own panel: PLAY, BENCH, LEDGER,
-  CONFIG. Every run pays scrip into a saved wallet; the BENCH sells six permanent
+- **Service mode.** The game opens on the kiosk's own work order — a sheet clipped
+  inside the service bay, with four numbered tabs: PLAY, BENCH, LEDGER, CONFIG. Every run pays scrip into a saved wallet; the BENCH sells six permanent
   fittings (heavier clamps, a third rail, reinforced glass, a longer combo window,
   faster charge, +20% on every sale). The LEDGER keeps your best stars per shift,
   lifetime counts and a bar of your last ten runs. Saves are local; if storage is

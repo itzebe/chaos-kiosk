@@ -1,6 +1,6 @@
 # Chaos Kiosk — Blueprint
 
-> **Version:** 1.0.8 · **Status:** Service mode shipped — scrip, bench, ledger · **Owner:** the builder
+> **Version:** 1.0.9 · **Status:** Service mode shipped; panel rebuilt as a work order · **Owner:** the builder
 > **Authority:** this file is the single source of truth for the game. Code,
 > art, copy and the pitch follow it. Where this file and any other document
 > disagree, this file wins and the other document is corrected.
@@ -549,6 +549,20 @@ demo its voice inside the first ten seconds. (v1.0.7)
 sound, not music. Four notes on a fixed figure (0-7-3-10) give the flip an
 identity, and dropping it to 147 Hz in overdrive signals the speed change
 without a new asset. (v1.0.7)
+
+**D25 — The panel is a document, not a dashboard.** The first service panel was a
+dark rectangle with underlined tabs, a wide-tracked wordmark and a yellow CTA —
+indistinguishable from any indie menu. It is now the machine's own work order: a
+sheet of cream thermal paper clipped inside the service bay, numbered index tabs,
+dotted leaders, rubber stamps, punch holes and a perforated bottom edge. The
+language is the run report's, so the two surfaces rhyme instead of competing,
+and the panel is legible as *this* game's paperwork. Ink on paper measures
+14.19:1; the secondary grey 6.06:1; the oxide accent 6.01:1. (v1.0.9)
+
+**D26 — The machine is lit.** Its interior was `#1D2021`, one step from the room,
+so it read as a wireframe. It is now `#22282A` with a warm wash falling from the
+top of the cabinet and a contact shadow under the base: the same drawing, read as
+an object. (v1.0.9)
 
 **D23 — Structure beats a longer single screen.** A judge who sees one canvas
 reads a demo; one who sees PLAY / BENCH / LEDGER / CONFIG reads a game. The
