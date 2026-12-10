@@ -25,6 +25,7 @@ node tools/audio.mjs                 # renders every voice offline and measures 
 node tools/playbot.mjs --reps 14 --save none    # the measured player (balance)
 node tools/playbot.mjs --reps 10 --save all     # the same player, whole bench fitted
 node tools/session.mjs <session.csv>            # read a human session export
+node tools/perf.mjs                  # frame cost and pacing at 3 viewports
 node tools/deploy.mjs                # deploy greybox/ and verify the live bytes
 ```
 
@@ -89,8 +90,18 @@ ink, one oxide accent, one perforation. Keep it.
 5. If you touched audio, read `window.__kiosk.state().audio` while serving: peak
    must stay under 1.0 (no clipping) and above 0.05 (audible).
 
-`tools/verify.mjs` automates 2–5 if `puppeteer-core` and a Chromium binary are
-available on the machine. It is dev-only and is not part of the build.
+`tools/verify.mjs` automates 2–6 if `puppeteer-core` and a Chromium binary are
+available on the machine: it also drags with the real mouse, exports the session
+and runs the analyser on it, and asserts one payout per shift. It is dev-only and
+is not part of the build.
+
+**Performance.** The jam is judged on it, so it is measured:
+`node tools/perf.mjs` fills the machine (every slot, the full queue, flips and
+particles), then times one `update()+draw()` synchronously with the loop paused.
+Budget is half a 60 Hz frame (8 ms) at p95; the shipped build measures
+0.4–0.5 ms p50 and 0.6–0.9 ms p95 at 1024×600, 1280×800 and 1920×1080. Frame
+*pacing* is reported too, but it is vsync-locked, so it only shows stalls. These
+numbers come from headless Chromium on the CPU: a floor, not a ceiling.
 
 ## Re-measuring the star targets
 

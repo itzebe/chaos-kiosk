@@ -148,6 +148,22 @@ player who is merely fast does not automatically beat a player who is accurate.
 The numbers are the shipped `SHIFTS` table in `greybox/index.html`; `AGENTS.md`
 carries the recipe to re-measure them after any balance change.
 
+## Performance
+
+Measured, not assumed. `node tools/perf.mjs` fills the machine — every slot
+stocked, the full queue, flips in flight, particles from cracks — and times one
+`update()` + `draw()` synchronously with the render loop paused, so vsync cannot
+hide the cost.
+
+| Viewport | cost p50 | cost p95 | stalls > 32 ms |
+|---|---|---|---|
+| 1024×600 | 0.5 ms | 0.8 ms | 0 |
+| 1280×800 | 0.5 ms | 0.8 ms | 0 |
+| 1920×1080 | 0.5 ms | 0.8 ms | 0 |
+
+That is about 5% of a 60 Hz frame, on a headless Chromium rendering with the
+CPU (SwiftShader), so it is a floor rather than a ceiling.
+
 ## Jam compliance
 
 Checked against the [OpenGame rules](https://opengame.io/rules), not asserted:

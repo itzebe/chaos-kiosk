@@ -8,9 +8,12 @@
 // default is not right. Exits 2 (skipped) when the tooling is missing, so a skip
 // is never reported as a pass.
 
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { pathToFileURL, fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 const url = process.argv.includes("--url")
   ? process.argv[process.argv.indexOf("--url") + 1]
@@ -109,6 +112,25 @@ if (peak > 1) fail(`audio: peak ${peak} clips`);
 if (peak < 0.05) fail(`audio: peak ${peak} is silent`);
 console.log(`  run: scene=${scene} audioPeak=${peak.toFixed(3)} audioRms=${rms.toFixed(3)}`);
 
+// The session recorder must round-trip: a real mouse drag is served, the shift
+// ends, EXPORT writes a file, and tools/session.mjs reads it back.
+await page.evaluate(() => { const k = window.__kiosk; k.place("cola", 0, 0); k.spawn("cola"); });
+const geo = await page.evaluate(() => {
+  const st = window.__kiosk.state();
+  const r = document.getElementById("c").getBoundingClientRect();
+  const to = (x, y) => [r.left + x * r.width / 960, r.top + y * r.height / 600];
+  const item = st.items.find(i => i.type === "cola" && i.state === "slot");
+  return { from: to(item.x, item.y), to: to(815, 140 + 42) };
+});
+await page.mouse.move(...geo.from);
+await page.mouse.down();
+await page.mouse.move((geo.from[0] + geo.to[0]) / 2, (geo.from[1] + geo.to[1]) / 2, { steps: 6 });
+await page.mouse.move(...geo.to, { steps: 6 });
+await page.mouse.up();
+await new Promise(r => setTimeout(r, 200));
+const served = await page.evaluate(() => window.__kiosk.state().served);
+if (served < 1) fail("recorder: a real mouse drag did not serve a customer");
+
 // A shift that ends naturally and is then ended again must pay once.
 const ends = await page.evaluate(() => {
   const k = window.__kiosk;
@@ -117,6 +139,39 @@ const ends = await page.evaluate(() => {
 });
 if (ends !== 1) fail(`endShift: ${ends} shift_end events for one shift, expected 1`);
 else console.log("  endShift: one payout per shift");
+
+const dl = join(tmpdir(), "kiosk-dl");
+rmSync(dl, { recursive: true, force: true });
+mkdirSync(dl, { recursive: true });
+const client = await page.target().createCDPSession();
+await client.send("Page.setDownloadBehavior", { behavior: "allow", downloadPath: dl });
+// The service sheet's tab strip is not laid out over the results card, so the
+// buttons are clicked in the page: the real listeners run, the download is real.
+await page.evaluate(() => {
+  document.querySelector('[data-tab="config"]').click();
+  document.getElementById("cfgExport").click();
+});
+let csvPath = null;
+for (let i = 0; i < 40 && !csvPath; i++) {
+  const f = readdirSync(dl).find(n => n.startsWith("chaos-kiosk-") && n.endsWith(".csv"));
+  if (f) csvPath = join(dl, f); else await new Promise(r => setTimeout(r, 100));
+}
+if (!csvPath) fail("recorder: EXPORT produced no file");
+else {
+  const rows = readFileSync(csvPath, "utf8").split("\n").filter(Boolean);
+  const serves = rows.filter(l => l.includes('"serve"')).length;
+  if (serves < 1) fail(`recorder: export has ${rows.length} rows and no serve`);
+  let summary = "";
+  try {
+    summary = execFileSync(process.execPath, [fileURLToPath(new URL("./session.mjs", import.meta.url)), csvPath], { encoding: "utf8" });
+  } catch (e) {
+    fail(`recorder: tools/session.mjs failed on the export (${e.status})`);
+  }
+  if (summary && !/shift\(s\)/.test(summary)) fail("recorder: tools/session.mjs printed no session summary");
+  else if (serves > 0) console.log(`  recorder: ${rows.length} rows exported, ${serves} serve, read by tools/session.mjs`);
+  rmSync(dl, { recursive: true, force: true });
+}
+await page.evaluate(() => document.querySelector('[data-tab="play"]').click());
 
 if (offOrigin.length) fail(`network: ${offOrigin.length} off-origin request(s), first ${offOrigin[0]}`);
 else console.log("  network: 0 off-origin requests");
