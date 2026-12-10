@@ -1,6 +1,7 @@
 # Chaos Kiosk — Blueprint
 
-> **Version:** 1.0.5 · **Status:** Day 5 mix complete; barks cut · **Owner:** the builder
+> **Version:** 1.0.6 · **Status:** Playability pass shipped (catch, overdrive,
+> per-shift pacing, scaled star bars) · **Owner:** the builder
 > **Authority:** this file is the single source of truth for the game. Code,
 > art, copy and the pitch follow it. Where this file and any other document
 > disagree, this file wins and the other document is corrected.
@@ -137,11 +138,24 @@ Serving within 4 s of the previous serve multiplies the payout:
 `1.0 → 1.2 → 1.4 → 1.6 → 1.8 → 2.0`, capped. A walkout resets it to 1.0, and so
 does 4 s without a serve. The multiplier is visible next to the coin counter.
 
-### M7. Catch (stretch, day 4 only)
+### M7. Catch — shipped in v1.0.6
 
-While an item is falling (0.5 s), clicking it catches it. The item attaches to
-the cursor and must be placed in an empty slot within 2 s or it is lost. If the
-schedule slips, this is cut without a version bump; it is marked *stretch*.
+The crack now happens when the product **hits the glass**, not when the flip
+fires. A falling product can be clicked on the way out: it lands in the nearest
+free slot and the slot survives. Cost is per product —
+`6 + 3 × value`, so a tonic (30) costs more than a strap (25) and chips (12)
+cost less. Catching is the emergency, the strap is the plan.
+
+The window is ~0.5 s of travel and the cursor becomes a crosshair while anything
+is catchable. If the board is full or the charge is short, the catch is refused
+with a thud and the product is lost — the player hears the difference.
+
+### M7b. Overdrive — shipped in v1.0.6
+
+At 68 % of every shift the machine speeds up: flip interval × 0.7 (floor 5.5 s),
+the next flip pulled in, the customer queue tightened. Announced with a klaxon,
+a flashing OVERDRIVE strip and a shake. This is the per-shift spike that the
+flat 45/50/55 s lengths never produced.
 
 ### M8. Delivery on rest flips
 
@@ -166,11 +180,16 @@ SHIFT: running → results → (next shift)
 Eight shifts. Each one adds exactly one new pressure. Nothing is carried over
 between shifts except upgrades.
 
-| Shift | Length | Flip | New pressure | 1★ / 2★ / 3★ coins |
-|---|---|---|---|---|
-| 1 | 45 s | 12 s | Teach: serve, flip, crack | 14 / 30 / 42 |
-| 2 | 50 s | 12 s | Charge pressure; longer shift | 12 / 28 / 40 |
-| 3 | 55 s | 11 s | Faster flips, three dangerous ones | 16 / 32 / 46 |
+| Shift | Length | Flip | Spawn | Restock | 1★ / 2★ / 3★ coins |
+|---|---|---|---|---|---|
+| 1 | 45 s | 11 s | 6.5 s | 3 | 18 / 28 / 36 |
+| 2 | 50 s | 10 s | 5.5 s | 2 | 32 / 52 / 64 |
+| 3 | 55 s | 9 s | 5.0 s | 1 | 42 / 70 / 84 |
+
+Bars are set from measured bot play (10 seeds × 3 shifts, catch on and off): a
+near-perfect player 3-stars 7 / 7 / 6 of 10 shifts, so a human lands 1-2 stars
+and 3 stars stays a mastery goal. Restock falls 3 → 2 → 1 so stock, not the
+clock, is what runs out.
 | 4 | 60 s | 11 s | Picky customer (one type only, half patience) | TBD |
 | 5 | 60 s | 10 s | Bulk customer (two items, one trip) | TBD |
 | 6 | 65 s | 10 s | Browser (leaves in 6 s if unserved) | TBD |
@@ -448,6 +467,26 @@ gemini-3.5-flash, gemini-3.6-flash) across eight rounds: generation, scoring, re
 team, playtest simulation, head-to-head, originality audit, critique, and
 adjudication. Forty-one outputs. Gemini key A is quota-exhausted and MiniMax
 rejects its key, so the panel is five endpoints, not eight.
+
+**D17 — The score measured attendance, not skill.** Simulated play across ten
+seeds showed every shift landing at ~35 coins and 2 stars: shift 3 paid *more*
+than shift 1 because it is longer and spawns faster, so thresholds were flat
+while opportunity was not. Bars are now per-shift and scaled to opportunity
+(18/28/36, 32/52/64, 42/70/84). (v1.0.6)
+
+**D18 — Stock, not time, is the resource.** Serving was free and unlimited
+because nothing ever left the shelf. Restock now falls 3 → 2 → 1 per delivery,
+and 72 % of customers ask for something actually on the board, so scarcity bites
+without becoming a dice roll. (v1.0.6)
+
+**D19 — Catching is priced by value, not flat.** At a flat 12 the catch simply
+replaced the strap: the bot caught everything and never cracked a slot. Pricing
+it at `6 + 3 × value` keeps the strap as the plan and the catch as the emergency.
+Measured: catches 34 → 25, cracks 0 → 1 per 30 shifts. (v1.0.6)
+
+**D20 — Combo was dead code.** The window was 4 s and customers spawn every 6 s,
+so no chain past two was possible and the multiplier never exceeded ×1.2. Window
+is 6 s; chains of five (×2.0) now occur in every measured shift. (v1.0.6)
 
 ---
 

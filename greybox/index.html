@@ -80,14 +80,16 @@
   const COL_X = c => 70 + c * 140;
   const CYCLE = ["down", "left", "down", "right"];
   let SHIFT_LEN = 45, FLIP_EVERY = flipEvery;
-  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 4;
+  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 6;
+  const CATCH_BASE = 6, OVERDRIVE_AT = 0.68;
+  const catchCost = t => CATCH_BASE + TYPES[t].value * 3;
   const flipOverride = qp.has("flip");
   const startAt = Math.min(2, Math.max(0, Number(qp.get("shift")) || 0));
 
   const SHIFTS = [
-    { n: 1, len: 45, flip: 12, win: 14, two: 30, three: 42 },
-    { n: 2, len: 50, flip: 12, win: 12, two: 28, three: 40 },
-    { n: 3, len: 55, flip: 11, win: 16, two: 32, three: 46 }
+    { n: 1, len: 45, flip: 11, spawn: 6.5, pat: 14, restock: 3, win: 18, two: 28, three: 36 },
+    { n: 2, len: 50, flip: 10, spawn: 5.5, pat: 13, restock: 2, win: 32, two: 52, three: 64 },
+    { n: 3, len: 55, flip: 9,  spawn: 5,   pat: 12, restock: 1, win: 42, two: 70, three: 84 }
   ];
   const UPGRADES = {
     cap:    { name: "HEAVIER CLAMPS",   desc: "+30 clamp charge" },
@@ -119,6 +121,7 @@
       charge: R.CAP, chargeDelay: 0, chargeLock: 0,
       cracked: [0, 1, 2].map(() => [false, false, false, false]),
       combo: { count: 0, window: 0 }, maxCombo: 0, comboPop: 0, flipWalkout: false,
+      overdrive: false, caught: 0, spawnEvery: 6.5, patience: 14, restock: 2, cursor: "",
       shake: 0, spawnIn: 2, events: [], frameMs: 0, last: 0, acc: 0, started: false,
       participant, session: new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")
     };
@@ -256,6 +259,8 @@
     G.combo = { count: 0, window: 0 }; G.maxCombo = 0; G.comboPop = 0;
     G.flipWalkout = false; G.warned = false; G.shake = 0; G.hitStop = 0;
     G.spawnIn = 2; G.glass = G.glassUp ? 1 : 0;
+    G.overdrive = false; G.caught = 0; G.hintCatch = i === 0;
+    G.spawnEvery = sh.spawn; G.patience = sh.pat; G.restock = sh.restock;
 
     const types = Object.keys(TYPES);
     const bag = [];
@@ -279,9 +284,15 @@
   function spawnCustomer(type) {
     if (G.customers.length >= 3) return;
     const pool = Object.keys(TYPES);
+    if (!type) {
+      const have = pool.filter(t => G.items.some(i => i.type === t && i.state === "slot"));
+      type = have.length && Math.random() < 0.72
+        ? have[(Math.random() * have.length) | 0]
+        : pool[(Math.random() * pool.length) | 0];
+    }
     G.customers.push({
       id: ++uid, type: type || pool[(Math.random() * pool.length) | 0],
-      patience: 14, max: 14, state: "waiting", flash: 0
+      patience: G.patience, max: G.patience, state: "waiting", flash: 0
     });
   }
 
@@ -296,7 +307,7 @@
     noise(0.22, 0.05, 700, 0.6);
     beep(G.gravity === "down" ? 200 : 120, 0.16, "sine", 0.035, 90);
 
-    if (G.gravity === "down") { restock(2); return; }
+    if (G.gravity === "down") { restock(G.restock); return; }
 
     const armed = R.armClamps(G.charge, G.strapped, R.CLAMP_COST);
     G.charge = armed.charge;
@@ -345,36 +356,78 @@
 
   function fallItem(it, dir, shelf, slot) {
     it.state = "falling"; it.s = -1; it.c = -1;
-    it.vx = dir * 240; it.vy = 30;
-    if (shelf != null && shelf >= 0 && !G.cracked[shelf][slot]) {
-      if (G.glass > 0) {
-        G.glass--;
-        log("glass_saved", { shelf, slot });
-      } else {
-        G.cracked[shelf][slot] = true;
-        log("crack", { shelf, slot });
-        noise(0.18, 0.07, 2600, 1.2);
-        beep(1500, 0.06, "sine", 0.03, 900);
-        G.hitStop = reduceMotion ? 0 : 0.04;
-        const bx = it.x, by = it.y;
-        for (let k = 0; k < (reduceMotion ? 2 : 8); k++) {
-          G.particles.push({ x: bx + (Math.random() - 0.5) * it.w, y: by + (Math.random() - 0.5) * it.h,
-            vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 240,
-            life: 0.5 + Math.random() * 0.3, color: k % 3 === 0 ? "#EDE6D6" : TYPES[it.type].color });
-        }
-        const hit = G.flipWalkout ? -1 : G.customers.findIndex(c => c.type === it.type);
-        if (hit >= 0) {
-          G.flipWalkout = true;
-          G.customers[hit].state = "walkout";
-          G.strikes++;
-          resetCombo();
-          log("crack_walkout", { type: it.type });
-          beep(300, 0.32, "sawtooth", 0.045, 110);
-        }
-      }
-    }
+    it.vx = dir * 150; it.vy = 40;
+    it.crackShelf = shelf; it.crackSlot = slot;
     log("lost_item", { type: it.type });
     beep(110, 0.12, "square", 0.04);
+  }
+
+  function applyCrack(it) {
+    const shelf = it.crackShelf, slot = it.crackSlot;
+    it.crackShelf = null; it.crackSlot = null;
+    if (shelf == null || shelf < 0 || G.cracked[shelf][slot]) return;
+    if (G.glass > 0) { G.glass--; log("glass_saved", { shelf, slot }); return; }
+    G.cracked[shelf][slot] = true;
+    log("crack", { shelf, slot });
+    noise(0.18, 0.07, 2600, 1.2);
+    beep(1500, 0.06, "sine", 0.03, 900);
+    G.hitStop = reduceMotion ? 0 : 0.04;
+    G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.1);
+    const bx = it.x, by = it.y;
+    for (let k = 0; k < (reduceMotion ? 2 : 8); k++) {
+      G.particles.push({ x: bx + (Math.random() - 0.5) * it.w, y: by + (Math.random() - 0.5) * it.h,
+        vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 240,
+        life: 0.5 + Math.random() * 0.3, color: k % 3 === 0 ? "#EDE6D6" : TYPES[it.type].color });
+    }
+    const hit = G.flipWalkout ? -1 : G.customers.findIndex(c => c.type === it.type);
+    if (hit >= 0) {
+      G.flipWalkout = true;
+      G.customers[hit].state = "walkout";
+      G.strikes++;
+      resetCombo();
+      log("crack_walkout", { type: it.type });
+      beep(300, 0.32, "sawtooth", 0.045, 110);
+    }
+  }
+
+  function freeSpotNear(shelf) {
+    for (const s of [shelf, shelf - 1, shelf + 1]) {
+      if (s < 0 || s > 2) continue;
+      for (let c = 0; c < 4; c++) if (!G.cracked[s][c] && !itemAt(s, c)) return { s, c };
+    }
+    return null;
+  }
+
+  // A falling product can be caught before it reaches the glass: it costs clamp
+  // charge and lands in the nearest free slot, so the slot survives too.
+  function tryCatch(p) {
+    let best = null, bestD = Infinity;
+    for (const it of G.items) {
+      if (it.state !== "falling" || it.alpha < 0.25) continue;
+      const dx = Math.abs(p.x - it.x), dy = Math.abs(p.y - it.y);
+      if (dx > it.w * 0.8 || dy > it.h * 0.8) continue;
+      if (dx + dy < bestD) { bestD = dx + dy; best = it; }
+    }
+    if (!best) return false;
+    const spot = freeSpotNear(best.crackShelf == null ? 1 : best.crackShelf);
+    const cost = catchCost(best.type);
+    if (!spot || G.charge < cost) {
+      beep(120, 0.07, "square", 0.03);
+      log("catch_refused", { why: spot ? "charge" : "no_room" });
+      return false;
+    }
+    G.charge = Math.max(0, G.charge - cost);
+    G.chargeDelay = 0.4;
+    const q = slotCenter(spot.s, spot.c, best.type);
+    best.state = "slot"; best.s = spot.s; best.c = spot.c;
+    best.x = q.x; best.y = q.y; best.homeX = q.x; best.homeY = q.y;
+    best.vx = 0; best.vy = 0; best.alpha = 1; best.pop = 1; best.slideT = 0;
+    best.crackShelf = null; best.crackSlot = null;
+    G.caught++;
+    burst(q.x, q.y, TYPES[best.type].color);
+    beep(1180, 0.08, "triangle", 0.05, 1560);
+    log("catch", { type: best.type, shelf: spot.s, cost });
+    return true;
   }
 
   function toggleStrap(s) {
@@ -466,6 +519,7 @@
     if (!G.running) return;
     ensureAudio();
     const p = toLogical(e);
+    if (tryCatch(p)) return;
     for (let s = 0; s < 3; s++) {
       const r = latchRect(s);
       if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { toggleStrap(s); return; }
@@ -530,6 +584,16 @@
     if (G.hitStop > 0) { G.hitStop = Math.max(0, G.hitStop - dt); return; }
     G.t += dt;
     if (G.t >= SHIFT_LEN) { endShift(); return; }
+    if (!G.overdrive && G.t >= SHIFT_LEN * OVERDRIVE_AT) {
+      G.overdrive = true;
+      FLIP_EVERY = Math.max(5.5, FLIP_EVERY * 0.7);
+      G.timeToFlip = Math.min(G.timeToFlip, FLIP_EVERY);
+      G.spawnIn = Math.min(G.spawnIn, 1.2);
+      log("overdrive", { flip: FLIP_EVERY });
+      beep(66, 0.5, "sawtooth", 0.05, 52);
+      noise(0.3, 0.03, 300, 0.8);
+      G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.1);
+    }
     G.timeToFlip -= dt;
     if (G.timeToFlip <= 0) doFlip();
     if (G.timeToFlip <= WARN && !G.warned) {
@@ -568,10 +632,11 @@
           it.homeX = it.toX;
         }
       } else if (it.state === "falling") {
-        it.vx *= 0.98;
-        it.vy += 1500 * dt;
+        it.vx *= 0.99;
+        it.vy += 1300 * dt;
         it.x += it.vx * dt; it.y += it.vy * dt;
-        it.alpha -= dt * 1.6;
+        if (it.crackShelf != null && (it.x < MACHINE.x + 10 || it.x > MACHINE.x + MACHINE.w - 10)) applyCrack(it);
+        it.alpha -= dt * 1.5;
         if (it.alpha <= 0 || it.y > H + 80) {
           if (it.y < MACHINE.y + MACHINE.h + 20) burst(it.x, it.y, TYPES[it.type].color);
           it.dead = true;
@@ -595,9 +660,11 @@
     if (G.strikes >= 3) { endShift(); return; }
 
     G.spawnIn -= dt;
-    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = 6; }
+    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = G.spawnEvery; }
 
     G.shake = Math.max(0, G.shake - dt);
+    const want = G.items.some(i => i.state === "falling" && i.alpha > 0.25) ? "crosshair" : "";
+    if (want !== G.cursor) { G.cursor = want; canvas.style.cursor = want; }
     for (const p of G.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
     G.particles = G.particles.filter(p => p.life > 0);
   }
@@ -757,6 +824,16 @@
     ctx.fillStyle = "rgba(255,255,255,.14)";
     ctx.fillRect(x + 7, y + 12, 3, h - 30);
     ctx.restore();
+
+    if (!dragged && it.state === "slot" && !G.over && !G.strapped[it.s] &&
+        G.timeToFlip <= WARN && G.next !== "down" &&
+        ((G.next === "left" && it.c === 0) || (G.next === "right" && it.c === 3))) {
+      const pulse = reduceMotion ? 0.7 : 0.42 + 0.36 * Math.sin(performance.now() / 110);
+      ctx.strokeStyle = "rgba(224,107,79," + pulse.toFixed(2) + ")";
+      ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+      ctx.strokeRect(x - 3, y - 3, w + 6, h + 6);
+      ctx.setLineDash([]);
+    }
     ctx.restore();
   }
 
@@ -802,8 +879,9 @@
     ctx.fillStyle = C.cream; ctx.font = fDisp(26);
     ctx.fillText("$" + G.coins, 40, 50);
     ctx.fillStyle = C.text; ctx.font = fMono(9);
-    ctx.fillText("SERVED " + String(G.served).padStart(2, "0") + "   WALKOUTS " + G.strikes + "/3" +
-      (muted ? "   SOUND OFF" : ""), 40, 68);
+    ctx.fillText("SERVED " + String(G.served).padStart(2, "0") +
+      "   CAUGHT " + String(G.caught).padStart(2, "0") +
+      "   WALKOUTS " + G.strikes + "/3" + (muted ? "   SOUND OFF" : ""), 40, 68);
 
     const barX = 250, barY = 30, barW = 170, barH = 9;
     ctx.fillStyle = C.text; ctx.font = fMono(9);
@@ -835,6 +913,11 @@
       ctx.fillText("COMBO", 600, 60);
     }
 
+    if (G.overdrive) {
+      ctx.textAlign = "left"; ctx.fillStyle = C.oxide; ctx.font = fMono(9);
+      ctx.fillText("OVERDRIVE", 690, 30);
+      hazard(690, 36, 96, 6, 0.55 + 0.35 * Math.sin(performance.now() / 90));
+    }
     drawDial(872, 42, 24);
   }
 
@@ -1004,6 +1087,19 @@
     ctx.globalAlpha = 1;
 
     if (G.drag) drawItem(G.drag, true);
+
+    if (G.hintCatch) {
+      const f = G.items.find(i => i.state === "falling" && i.alpha > 0.3);
+      if (f) {
+        ctx.font = fMono(10); ctx.textAlign = "center";
+        const label = "CLICK TO CATCH  −" + catchCost(f.type) + " CLAMP", tw = ctx.measureText(label).width + 16;
+        const tx = Math.max(80, Math.min(W - 80, f.x)), ty = Math.max(30, f.y - 24);
+        ctx.fillStyle = "rgba(23,25,26,.86)";
+        ctx.fillRect(tx - tw / 2, ty - 13, tw, 19);
+        ctx.fillStyle = C.ochre;
+        ctx.fillText(label, tx, ty);
+      }
+    }
 
     if (G.title) {
       ctx.restore();
@@ -1250,6 +1346,8 @@
       len: SHIFT_LEN, cap: G.cap, refill: G.refill, maxStraps: G.maxStraps, glass: G.glass, comboWindow: G.comboWindow,
       charge: +G.charge.toFixed(1), chargeLock: +G.chargeLock.toFixed(2),
       combo: G.combo.count, maxCombo: G.maxCombo,
+      overdrive: G.overdrive, caught: G.caught, hintCatch: G.hintCatch,
+      falling: G.items.filter(i => i.state === "falling").length,
       cracked: G.cracked.map(r => r.slice()),
       strapped: [...G.strapped], t: +G.t.toFixed(2), over: G.over, frameMs: +G.frameMs.toFixed(1),
       participant: G.participant, session: G.session, flipEvery: FLIP_EVERY,
@@ -1275,6 +1373,8 @@
     tick: sec => { const step = 1 / 60; for (let t = 0; t < sec; t += step) update(step); },
     strapShelf: s => { if (!G.strapped[s]) toggleStrap(s); },
     setCharge: v => { G.charge = Math.max(0, Math.min(R.CAP, v)); },
+    pickUpgrade: i => { if (G.pick && G.pick[i]) applyUpgrade(G.pick[i]); },
+    tryCatch: (x, y) => tryCatch({ x, y }),
     serveMatch: () => {
       for (const c of G.customers) {
         const it = G.items.find(i => i.state === "slot" && i.type === c.type);

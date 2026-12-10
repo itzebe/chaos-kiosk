@@ -28,6 +28,7 @@ python3 -m http.server 8000        # then open http://127.0.0.1:8000/greybox/
 | Input | Action |
 |---|---|
 | Drag | move stock between slots; drop onto a customer to serve |
+| Click a falling product | catch it before it hits the glass — costs clamp charge by value |
 | `1` `2` `3`, or click a latch plate | engage / release a strap |
 | `1` / `2` | pick an upgrade between shifts |
 | `M` | sound on / off |
@@ -39,10 +40,17 @@ but it is meant for a mouse and a keyboard.
 ## What is in it
 
 - Three shifts (45 / 50 / 55 s) with gravity cycling down / left / down / right,
-  and a three-second warning that stripes the column it will turn toward.
+  and a three-second warning that stripes the column it will turn toward and
+  outlines the products the next flip will take.
+- **Catch**: a falling product can be clicked out of the air. It costs clamp
+  charge by value and saves the slot as well as the stock — so the strap stays
+  the plan and the catch is the emergency.
+- **Overdrive**: at 68 % of every shift the machine speeds up, the queue tightens
+  and the klaxon goes.
 - A charge economy: straps cost charge, charge refills on a delay, an empty clamp
   releases every strap at once.
-- Customers with patience, combo payouts, cracked glass, strikes.
+- Customers with patience, combo payouts (×1.2 → ×2.0, six-second window),
+  cracked glass, strikes.
 - Five upgrades drafted two at a time between shifts.
 - Star scoring on a printed shift ticket, with a session log you can export.
 
