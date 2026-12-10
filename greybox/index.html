@@ -65,7 +65,7 @@
   .pane[hidden] { display: none; }
   .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: stretch; }
   .elev { margin: 0; }
-  .elev svg { display: block; margin: 0 auto; height: clamp(210px, 24vw, 318px); width: auto; max-width: 100%; color: var(--ink); }
+  .elev svg { display: block; margin: 0 auto; height: clamp(190px, 22.5vw, 292px); width: auto; max-width: 100%; color: var(--ink); }
   .elev figcaption {
     display: flex; justify-content: space-between; margin-top: 2px;
     font-size: clamp(7px, .85vw, 8px); letter-spacing: .2em; color: #6E6259;
@@ -78,7 +78,7 @@
   }
   .callouts em { font-style: normal; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; letter-spacing: .1em; color: var(--ink); }
   .tgt { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px dotted #C4B9A4; }
-  .tgt div { padding: 3px 9px 5px; border-left: 1px solid #D8CFBC; }
+  .tgt div { padding: 2px 9px 4px; border-left: 1px solid #D8CFBC; }
   .tgt div:first-child { border-left: 0; }
   .ticket .fld:last-of-type { border-bottom: 0; padding-bottom: 7px; }
   .tgt b { display: block; font-family: "Plex", ui-monospace, monospace; font-weight: 500; font-size: 7px; letter-spacing: .16em; color: #6E6259; }
@@ -91,7 +91,7 @@
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 8px; letter-spacing: .22em;
   }
   .fld {
-    display: flex; align-items: baseline; gap: 6px; padding: 3px 9px;
+    display: flex; align-items: baseline; gap: 6px; padding: 2px 9px;
     font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .1em; color: #5A5350;
     border-bottom: 1px dotted #C4B9A4;
   }
@@ -100,12 +100,12 @@
   .stars { display: flex; gap: 3px; }
   .stars i { width: 9px; height: 9px; border: 1px solid #8E8270; }
   .stars i.on { background: #8E3B2C; border-color: #8E3B2C; }
-  .ticket-sec { padding: 5px 9px 1px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .22em; color: #6E6259; }
+  .ticket-sec { padding: 3px 9px 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .22em; color: #6E6259; }
   .ticket .bar { margin: 0 9px 7px; }
   .ticket .fitted-list { padding: 0 9px 6px; }
   .stub {
     margin-top: auto; display: flex; align-items: center; gap: 9px; width: 100%; border: 0;
-    border-top: 1.5px dashed var(--ink); background: transparent; padding: 11px 9px; cursor: pointer;
+    border-top: 1.5px dashed var(--ink); background: transparent; padding: 9px 9px; cursor: pointer;
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.2vw, 12px);
     letter-spacing: .18em; color: var(--ink); text-align: left;
   }
@@ -157,9 +157,12 @@
     margin: auto 0 0; padding-top: 9px; border-top: 1px solid #D8CFBC;
   }
   .voice::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
-  .spark { display: flex; align-items: flex-end; gap: 6px; height: 62px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
+  .spark-wrap { position: relative; }
+  .spark-max { position: absolute; top: -4px; right: 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .14em; color: #6E6259; }
+  .spark { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 62px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
+  .spark::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #D8CFBC; }
   .spark i { flex: 1 1 0; background: #C4B9A4; min-height: 2px; }
-  .spark i.empty { height: 100%; min-height: 0; background: transparent; border-left: 1px solid #E4DCCD; }
+  .spark i.empty { height: 100%; min-height: 0; background: transparent; border-left: 1px solid #D8CFBC; }
   .spark i.top { background: #8E3B2C; }
   .hist-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; padding: 5px 0; border-bottom: 1px dotted #C4B9A4; letter-spacing: .08em; }
   .hist-row b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
@@ -169,7 +172,8 @@
     .ticket { order: -1; }
     .elev svg { height: 178px; }
     .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .fld { padding: 3px 9px; }
+    .fld { padding: 2px 9px; }
+    .sec-detail { display: none; }
     .stub { position: sticky; bottom: 0; background: var(--cream); box-shadow: 0 -7px 12px -7px rgba(23, 25, 26, .3); }
   }
   @media (max-width: 720px) {
@@ -275,9 +279,11 @@
             <div class="ticket">
               <div class="ticket-h"><span>JOB TICKET</span><span>4417-A</span></div>
               <div class="fld"><span>ATTENDANT</span><span class="dots"></span><b>YOU</b></div>
-              <div class="fld"><span>BEST</span><span class="dots"></span><b><span id="best">0</span> / 9</b></div>
-              <div class="fld"><span>RUNS</span><span class="dots"></span><b id="runs">0</b></div>
-              <div class="fld"><span>FITTINGS</span><span class="dots"></span><b id="fitted">0</b></div>
+              <div class="tgt stats">
+                <div><b>BEST</b><span><span id="best">0</span> / 9</span></div>
+                <div><b>RUNS</b><span id="runs">0</span></div>
+                <div><b>FITTINGS</b><span id="fitted">0</span></div>
+              </div>
               <div class="ticket-sec" id="tgtHead">TARGET · SHIFT 01</div>
               <div class="tgt">
                 <div><b>1 ★</b><span id="t1">—</span></div>
@@ -291,11 +297,11 @@
               <div class="ticket-sec">PARTS ON ORDER</div>
               <div class="fld"><span id="nextName">—</span><span class="dots"></span><b id="nextPrice"></b></div>
               <div class="bar"><i id="nextBar"></i></div>
-              <div class="ticket-sec">FITTED</div>
-              <div class="fitted-list" id="fittedList">NONE YET</div>
-              <div class="ticket-sec">LAST RUN</div>
-              <div class="fld"><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
-              <div class="fld"><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
+              <div class="ticket-sec sec-detail">FITTED</div>
+              <div class="fitted-list sec-detail" id="fittedList">NONE YET</div>
+              <div class="ticket-sec sec-detail">LAST RUN</div>
+              <div class="fld sec-detail"><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
+              <div class="fld sec-detail"><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
               <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK</span></button>
             </div>
           </div>
@@ -312,7 +318,10 @@
           <p class="kicker">SHIFT LEDGER · UNIT 07</p>
           <dl class="ledger" id="ledger"></dl>
           <div class="record-h" style="margin-top:24px">LAST RUNS · SCRIP BANKED</div>
-          <div class="spark" id="spark" aria-hidden="true"></div>
+          <div class="spark-wrap">
+            <span class="spark-max" id="sparkMax">—</span>
+            <div class="spark" id="spark" aria-hidden="true"></div>
+          </div>
           <p class="spark-cap">SCRIP PER RUN · NEWEST LEFT · LAST 12</p>
           <div id="history"></div>
           <p class="hint" id="ledgerVerdict"></p>
@@ -2235,6 +2244,7 @@
       return;
     }
     const max = Math.max(...hist.map(h => h.coins), 1);
+    document.getElementById("sparkMax").textContent = "$" + max;
     const slots = 12, recent = hist.slice(-slots).reverse();
     for (let i = 0; i < slots; i++) {
       const bar = document.createElement("i");
