@@ -22,7 +22,7 @@
   canvas { width: 100%; aspect-ratio: 960 / 600; display: block; background: var(--panel); cursor: default; touch-action: none; }
   #start {
     position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-    text-align: center; background: transparent; color: var(--cream); padding: 0 24px 5%;
+    text-align: center; background: transparent; color: var(--cream); padding: 0 24px 5%; cursor: pointer;
   }
   #start .kicker, #start h1, #start p {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
@@ -1181,6 +1181,7 @@
 
   function startGame() {
     if (!G.title) return;
+    ensureAudio();
     G.title = false;
     paused = false;
     G.last = performance.now();
@@ -1197,6 +1198,10 @@
     boot();
   }
   goBtn.addEventListener("click", startGame);
+  startCard.addEventListener("click", startGame);
+  addEventListener("keydown", e => {
+    if (G && G.title && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); startGame(); }
+  });
 
   G = fresh();
   if (blind) {
