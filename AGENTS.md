@@ -10,7 +10,7 @@ describes what runs, what must not break, and how to prove a change works.
   renderer, input, audio, state.
 - **Rules:** `greybox/rules.js` exposes `window.KioskRules`. Pure — no DOM, no
   globals besides that one object. The economy lives here.
-- **Tests:** `greybox/rules.test.js`, run with `node --test`.
+- **Tests:** `tests/rules.test.js`, run with `node --test`.
 - **Build folder:** `greybox/`. The jam requires `index.html` at the root of the
   build folder, so `greybox/` *is* the build. Do not add a build step.
 - **Dependencies:** none, in the build or in the repo. Do not add one to the game.
@@ -18,7 +18,7 @@ describes what runs, what must not break, and how to prove a change works.
 ## Commands
 
 ```bash
-node --test greybox/rules.test.js      # 34 tests, must stay green
+node --test tests/rules.test.js      # 34 tests, must stay green
 python3 -m http.server 8000            # serve the repo, open /greybox/
 node tools/verify.mjs                  # optional browser checks (see below)
 ```
@@ -71,7 +71,7 @@ ink, one oxide accent, one perforation. Keep it.
 
 ## How to verify a change
 
-1. `node --test greybox/rules.test.js` — rules changes need a new test.
+1. `node --test tests/rules.test.js` — rules changes need a new test.
 2. Open `greybox/index.html` in a browser and **look at it**: masthead, figure,
    ticket, tear-off, and each of the four tabs.
 3. Check the sheet at 1024×600, 1280×800, 1366×650 and 1440×900. Nothing may
