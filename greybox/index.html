@@ -314,6 +314,7 @@
                 "ANOTHER WINDOW. WONDERFUL."],
     crack2:    "SECOND CRACK. THE WALLET IS UNHAPPY.",
     walkout:   ["THEY LEFT. I WILL REMEMBER THEM.", "CUSTOMER GONE. LOGGED AS WEATHER."],
+    star:      "STAR LOGGED. THE WALLET NOTICED.",
     combo3:    "THREE IN A ROW. SHOWING OFF.",
     combo5:    "FIVE. I WILL ALLOW IT.",
     overdrive: "THERMAL LIMIT. EVERYTHING FASTER.",
@@ -341,7 +342,7 @@
 
   function fresh() {
     return {
-      items: [], customers: [], particles: [],
+      items: [], customers: [], particles: [], floats: [],
       coins: 0, served: 0, strikes: 0,
       t: 0, running: false, over: false,
       gravity: "down", next: "left", flipIdx: 0, timeToFlip: FIRST_FLIP,
@@ -356,6 +357,7 @@
       voice: { key: "", text: "", shown: 0, hold: 0, queue: [], pick: 0, cool: 0 },
       face: 0,
       shake: 0, spawnIn: 2, events: [], frameMs: 0, last: 0, acc: 0, started: false,
+      starPop: 0, chainPop: 0, servedOnce: false,
       participant, session: new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")
     };
   }
@@ -767,6 +769,17 @@
       G.combo = R.comboStep(G.combo, 0, true, false, G.comboWindow);
       G.maxCombo = Math.max(G.maxCombo, G.combo.count);
       G.comboPop = 0.25;
+      G.servedOnce = true;
+      const idx = G.customers.indexOf(cust);
+      G.floats.push({ x: 812, y: 176 + Math.max(0, idx) * 122, text: "+$" + pay, life: 1 });
+      const cfg = SHIFTS[G.shift];
+      if (R.starsFor(G.coins, G.strikes, cfg) > R.starsFor(G.coins - pay, G.strikes, cfg)) {
+        G.starPop = 1.3;
+        beep(1180, 0.1, "triangle", 0.05);
+        setTimeout(() => beep(1560, 0.16, "triangle", 0.04), 90);
+        say("star");
+      }
+      if (G.combo.count === 3 || G.combo.count === 5) G.chainPop = 1;
       log("serve", { type: item.type, coins: G.coins, mult, pay });
       if (G.combo.count >= 5) say("combo5");
       else if (G.combo.count >= 3) say("combo3");
@@ -905,6 +918,10 @@
     if (!G.started || G.over) return;
     if (G.hitStop > 0) { G.hitStop = Math.max(0, G.hitStop - dt); return; }
     G.t += dt;
+    if (G.starPop > 0) G.starPop = Math.max(0, G.starPop - dt);
+    if (G.chainPop > 0) G.chainPop = Math.max(0, G.chainPop - dt * 0.8);
+    for (const f of G.floats) f.life -= dt * 0.9;
+    G.floats = G.floats.filter(f => f.life > 0);
     if (G.t >= SHIFT_LEN) { endShift(); return; }
     if (!G.overdrive && G.t >= SHIFT_LEN * OVERDRIVE_AT) {
       G.overdrive = true;
@@ -1283,6 +1300,30 @@
     ctx.fillRect(px, py, pw * frac, 5);
   }
 
+  function drawFirstRunHint() {
+    if (SAVE.runs > 0 || G.servedOnce || G.t > 16 || G.over) return;
+    const c = G.customers[0];
+    if (!c) return;
+    const it = G.items.find(i => i.state === "slot" && i.type === c.type);
+    if (!it) return;
+    const pulse = 0.5 + 0.5 * Math.sin(G.t * 5);
+    const p = P(it.x, it.y, 24);
+    const r = it.w * 0.62 * p.s * (1 + 0.05 * pulse);
+    const cr = custRect(0);
+    const to = P(cr.x + cr.w / 2, cr.y + cr.h / 2, 0);
+    ctx.save();
+    ctx.strokeStyle = "rgba(227,178,60," + (0.45 + 0.45 * pulse) + ")";
+    ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(237,230,214,.30)"; ctx.setLineDash([3, 7]);
+    ctx.beginPath(); ctx.moveTo(p.x + r, p.y);
+    ctx.quadraticCurveTo((p.x + to.x) / 2, p.y - 70, to.x - 26, to.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.ochre; ctx.font = fMono(9); ctx.textAlign = "center";
+    ctx.fillText("DRAG THIS ONE", p.x, p.y - r - 9);
+    ctx.restore();
+  }
+
   function drawVoice() {
     const v = G.voice;
     if (!v) return;
@@ -1324,13 +1365,42 @@
   function drawHud() {
     ctx.textAlign = "left";
     ctx.fillStyle = C.text; ctx.font = fMono(9);
-    ctx.fillText("CREDITS", 40, 22);
+    ctx.fillText("CREDITS", 40, 18);
     ctx.fillStyle = C.cream; ctx.font = fDisp(26);
-    ctx.fillText("$" + G.coins, 40, 50);
+    ctx.fillText("$" + G.coins, 40, 44);
     ctx.fillStyle = C.text; ctx.font = fMono(9);
     ctx.fillText("SERVED " + String(G.served).padStart(2, "0") +
       "   CAUGHT " + String(G.caught).padStart(2, "0") +
-      "   WALKOUTS " + G.strikes + "/3" + (muted ? "   SOUND OFF" : ""), 40, 68);
+      "   WALKOUTS " + G.strikes + "/3" + (muted ? "   SOUND OFF" : ""), 40, 58);
+
+    // the shift's target, the way a match-three game always shows its goal
+    {
+      const cfg = SHIFTS[G.shift], tX = 40, tY = 74, tW = 210, tH = 7;
+      const togo = Math.max(0, cfg.win - G.coins);
+      ctx.fillStyle = C.text; ctx.font = fMono(8); ctx.textAlign = "left";
+      ctx.fillText("TARGET $" + cfg.win, tX, tY - 3);
+      ctx.textAlign = "right";
+      ctx.fillText(togo > 0 ? "$" + togo + " TO GO" : "TARGET MET", tX + tW, tY - 3);
+      box(tX, tY, tW, tH, "#141718", "#39403F");
+      const f3 = Math.max(0, Math.min(1, G.coins / cfg.three));
+      ctx.fillStyle = G.coins >= cfg.win ? C.ochre : "#8A7F6A";
+      ctx.fillRect(tX + 1, tY + 1, (tW - 2) * f3, tH - 2);
+      for (const th of [cfg.win, cfg.two]) {
+        ctx.fillStyle = "rgba(237,230,214,.55)";
+        ctx.fillRect(tX + (tW - 2) * (th / cfg.three), tY, 1, tH);
+      }
+    }
+
+    if (G.starPop > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, G.starPop * 2);
+      ctx.translate(112, 46); ctx.scale(1 + (1 - Math.min(1, G.starPop)) * 0.18, 1);
+      ctx.textAlign = "left";
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(13);
+      ctx.fillText("★ STAR BANKED", 0, 0);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
 
     const barX = 250, barY = 30, barW = 170, barH = 9;
     ctx.fillStyle = C.text; ctx.font = fMono(9);
@@ -1649,6 +1719,33 @@
     }
     ctx.globalAlpha = 1;
 
+    for (const f of G.floats) {
+      const pp = P(f.x, f.y - (1 - f.life) * 52, 40);
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.5));
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(15); ctx.textAlign = "center";
+      ctx.fillText(f.text, pp.x, pp.y);
+    }
+    ctx.globalAlpha = 1;
+
+    drawFirstRunHint();
+
+    if (G.chainPop > 0) {
+      const k = G.chainPop;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, k * 1.4);
+      ctx.translate(480, 250); ctx.scale(1 + (1 - k) * 0.25, 1 + (1 - k) * 0.25);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(10,12,12,.78)";
+      ctx.fillRect(-116, -38, 232, 70);
+      ctx.fillStyle = C.ochre; ctx.fillRect(-116, -38, 232, 2);
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(34);
+      ctx.fillText("CHAIN ×" + G.combo.count, 0, 0);
+      ctx.fillStyle = C.text; ctx.font = fMono(9);
+      ctx.fillText("KEEP IT MOVING", 0, 20);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
     if (G.drag) drawItem(G.drag, true);
 
     if (G.hintCatch) {
@@ -1766,7 +1863,9 @@
 
     const last = G.shift >= SHIFTS.length - 1;
     ctx.fillStyle = C.ink; ctx.font = fDisp(26);
-    ctx.fillText(G.pick ? "SHIFT " + (G.shift + 1) + " CLEAR" : (last ? "RUN COMPLETE" : "SHIFT OVER"), 480, T.y + 60);
+    const zeroStar = G.pick && G.stars[G.shift] === 0;
+    ctx.fillText(G.pick ? "SHIFT " + (G.shift + 1) + (zeroStar ? " — NO STAR" : " CLEAR")
+      : (last ? "RUN COMPLETE" : "SHIFT OVER"), 480, T.y + 60);
 
     ctx.strokeStyle = "rgba(23,25,26,.35)"; ctx.lineWidth = 1;
     ctx.setLineDash([3, 4]);
@@ -1779,12 +1878,24 @@
       if (G.stars[G.shift] < 3) {
         const sh = SHIFTS[G.shift];
         const next = [sh.win, sh.two, sh.three][G.stars[G.shift]];
-        ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
-        ctx.fillText("NEXT STAR AT $" + next + "   ·   YOU BANKED $" + G.coins, 480, T.y + 134);
+        const gap = Math.max(0, next - G.coins);
+        if (G.stars[G.shift] === 0) {
+          ctx.fillStyle = C.oxide; ctx.font = fDisp(13);
+          ctx.fillText("$" + gap + " SHORT OF A STAR", 480, T.y + 134);
+          ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+          ctx.fillText("ONE MORE RUN. THE STOCK DOES NOT CARE.", 480, T.y + 148);
+        } else {
+          ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+          ctx.fillText("NEXT STAR AT $" + next + "   ·   YOU BANKED $" + G.coins, 480, T.y + 134);
+          if (G.strikes > 0 && G.stars[G.shift] === 2) {
+            ctx.fillStyle = C.oxide; ctx.font = fMono(9);
+            ctx.fillText("THREE STARS NEEDS NO WALKOUTS. YOU HAD " + G.strikes + ".", 480, T.y + 148);
+          }
+        }
       }
       ctx.fillText("$" + G.coins + "   " + G.served + " SERVED   " + G.strikes +
         (G.strikes === 1 ? " WALKOUT   " : " WALKOUTS   ") + "COMBO x" +
-        R.comboMultiplier(G.maxCombo).toFixed(1), 480, T.y + 156);
+        R.comboMultiplier(G.maxCombo).toFixed(1), 480, T.y + 166);
       ctx.font = fDisp(12);
       ctx.fillText("CHOOSE ONE UPGRADE", 480, T.y + 190);
       G.pick.forEach((k, i) => drawCard(k, i));
@@ -1806,7 +1917,8 @@
       ctx.fillStyle = C.ink; ctx.font = fDisp(40);
       ctx.fillText(total + " / 9", 480, T.y + 168);
       ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
-      ctx.fillText("STARS", 480, T.y + 186);
+      const bestTotal = (SAVE.best || []).reduce((a, b) => a + b, 0);
+      ctx.fillText("STARS" + (bestTotal > total ? "   ·   YOUR BEST " + bestTotal + "/9" : ""), 480, T.y + 186);
       ctx.fillStyle = C.ochre; ctx.font = fMono(11);
       ctx.fillText(verdict(total), 480, T.y + 214);
       ctx.fillStyle = C.ink; ctx.font = fMono(10);
