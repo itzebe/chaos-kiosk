@@ -148,3 +148,111 @@ test("the slot a fall vacates is not refilled by the same creep", () => {
   assert.deepEqual(p.row, [null, B, C, D]);
   assert.equal(p.moves.length, 0);
 });
+
+test("bench: a purchase spends scrip and records the fitting", () => {
+  const save = Object.assign(R.blankSave(), { wallet: 300 });
+  const r = R.buy(save, "cap");
+  assert.equal(r.ok, true);
+  assert.equal(r.save.wallet, 300 - R.BENCH.cap.price);
+  assert.deepEqual(r.save.owned, ["cap"]);
+  assert.equal(r.save.owned.length, 1);
+});
+
+test("bench: a purchase is refused without the scrip", () => {
+  const save = Object.assign(R.blankSave(), { wallet: 10 });
+  const r = R.buy(save, "rail");
+  assert.equal(r.ok, false);
+  assert.equal(r.why, "funds");
+  assert.equal(r.save.wallet, 10);
+  assert.deepEqual(r.save.owned, []);
+});
+
+test("bench: the same fitting cannot be bought twice", () => {
+  const save = Object.assign(R.blankSave(), { wallet: 999, owned: ["cap"] });
+  const r = R.buy(save, "cap");
+  assert.equal(r.ok, false);
+  assert.equal(r.why, "owned");
+  assert.equal(r.save.wallet, 999);
+});
+
+test("bench: an unknown fitting is refused, not priced at zero", () => {
+  const save = Object.assign(R.blankSave(), { wallet: 999 });
+  const r = R.buy(save, "laser");
+  assert.equal(r.ok, false);
+  assert.equal(r.why, "unknown");
+});
+
+test("bench: every fitting has a name, a description and a positive price", () => {
+  for (const [key, item] of Object.entries(R.BENCH)) {
+    assert.ok(item.name && item.name.length > 2, key + " name");
+    assert.ok(item.desc && item.desc.length > 2, key + " desc");
+    assert.ok(item.price > 0, key + " price");
+  }
+});
+
+test("earn: a run credits the wallet, the counters and the best stars", () => {
+  const save = R.blankSave();
+  const next = R.earn(save, 140, { serves: 21, catches: 4, walkouts: 1, best: [3, 2, 3] });
+  assert.equal(next.wallet, 140);
+  assert.equal(next.runs, 1);
+  assert.equal(next.serves, 21);
+  assert.equal(next.catches, 4);
+  assert.equal(next.walkouts, 1);
+  assert.deepEqual(next.best, [3, 2, 3]);
+  assert.equal(R.totalStars(next), 8);
+});
+
+test("earn: best stars only ever go up", () => {
+  const save = Object.assign(R.blankSave(), { best: [3, 3, 3] });
+  const next = R.earn(save, 10, { best: [1, 0, 2] });
+  assert.deepEqual(next.best, [3, 3, 3]);
+});
+
+test("earn: a negative or hostile payout cannot mint scrip", () => {
+  const next = R.earn(R.blankSave(), -500, { serves: -3, catches: NaN, walkouts: "lots", best: [9, -1, 2] });
+  assert.equal(next.wallet, 0);
+  assert.equal(next.serves, 0);
+  assert.equal(next.catches, 0);
+  assert.equal(next.walkouts, 0);
+  assert.deepEqual(next.best, [3, 0, 2]);
+});
+
+test("migrate: garbage in storage becomes a blank save, not a crash", () => {
+  for (const junk of [null, undefined, 42, "nope", [], { wallet: "x" }, { owned: "cap" }]) {
+    const s = R.migrate(junk);
+    assert.equal(s.wallet, 0);
+    assert.deepEqual(s.owned, []);
+    assert.deepEqual(s.best, [0, 0, 0]);
+  }
+});
+
+test("migrate: unknown fittings are dropped and duplicates collapse", () => {
+  const s = R.migrate({ wallet: 500, owned: ["cap", "cap", "laser", "rail"], best: [3, 9, -2] });
+  assert.deepEqual(s.owned, ["cap", "rail"]);
+  assert.deepEqual(s.best, [3, 3, 0]);
+  assert.equal(s.wallet, 500);
+});
+
+test("migrate: a round trip through JSON keeps the save intact", () => {
+  const save = R.earn(R.blankSave(), 175, { serves: 9, catches: 2, walkouts: 0, best: [2, 3, 1] });
+  const back = R.migrate(JSON.parse(JSON.stringify(save)));
+  assert.deepEqual(back, save);
+});
+
+test("history: each run is logged newest first and capped at ten", () => {
+  let save = R.blankSave();
+  for (let i = 1; i <= 12; i++) save = R.earn(save, i * 10, { best: [1, 1, 1] });
+  assert.equal(save.history.length, 10);
+  assert.equal(save.history[0].coins, 120);
+  assert.equal(save.history[9].coins, 30);
+  assert.deepEqual(save.history[0].stars, [1, 1, 1]);
+});
+
+test("history: a hostile entry cannot smuggle bad numbers into the ledger", () => {
+  const s = R.migrate({ history: [{ coins: -5, stars: [9, "x", 2] }, null, "nope", { coins: 12 }] });
+  assert.equal(s.history.length, 4);
+  assert.equal(s.history[0].coins, 0);
+  assert.deepEqual(s.history[0].stars, [3, 0, 2]);
+  assert.equal(s.history[1].coins, 0);
+  assert.equal(s.history[3].coins, 12);
+});

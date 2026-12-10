@@ -20,42 +20,171 @@
   body { display: grid; place-items: center; font-family: "Plex", ui-monospace, monospace; }
   #wrap { width: min(96vw, 960px); position: relative; }
   canvas { width: 100%; aspect-ratio: 960 / 600; display: block; background: var(--panel); cursor: default; touch-action: none; }
-  #start {
-    position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-    text-align: center; background: transparent; color: var(--cream); padding: 0 24px 5%; cursor: pointer;
+  #shell {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    background: #141617; border: 1px solid var(--steel); overflow: hidden;
+    color: var(--cream); font-family: "Plex", ui-monospace, monospace; text-align: left;
   }
-  #start .kicker, #start h1, #start p {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  .shell-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding: 11px 16px 9px; border-bottom: 1px solid #2B3130;
   }
-  #start h1 {
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(22px, 3.4vw, 40px);
-    letter-spacing: .22em; margin: 0 0 6px; font-weight: 700;
+  .shell-unit { font-size: clamp(8px, 1.05vw, 10px); letter-spacing: .3em; color: var(--steel); }
+  .shell-wallet { font-size: clamp(9px, 1.2vw, 11px); letter-spacing: .18em; color: var(--ochre); }
+  .shell-wallet b { font-weight: 500; }
+  .shell-tabs { display: flex; gap: 1px; padding: 0 12px; border-bottom: 1px solid #2B3130; }
+  .tab {
+    background: none; border: 0; border-bottom: 2px solid transparent; color: var(--steel);
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(9px, 1.15vw, 11px);
+    letter-spacing: .2em; padding: 10px 14px 8px; cursor: pointer;
   }
-  #start .kicker { font-size: 10px; letter-spacing: .34em; color: var(--ochre); margin: 0 0 16px; }
-  #start p { max-width: 44ch; line-height: 1.7; color: #93A3A0; margin: 0 auto 22px; font-size: clamp(11px, 1.4vw, 13px); }
-  #start button {
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: 13px; letter-spacing: .2em;
-    padding: 12px 28px; border: 2px solid var(--ochre); background: var(--ochre); color: var(--ink);
-    cursor: pointer;
+  .tab:hover { color: var(--cream); }
+  .tab[aria-selected="true"] { color: var(--cream); border-bottom-color: var(--ochre); }
+  .tab:focus-visible { outline: 2px solid var(--cream); outline-offset: -2px; }
+  .shell-body { flex: 1; overflow: auto; padding: 16px 18px 12px; display: flex; flex-direction: column; }
+  .pane:not([hidden]) { flex: 1; display: flex; flex-direction: column; }
+  .play-grid { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 28px; }
+  .record { border-left: 1px solid #2B3130; padding-left: 18px; }
+  .record-h { font-size: clamp(8px, .95vw, 9px); letter-spacing: .22em; color: var(--steel); margin: 0 0 8px; }
+  .rec-row { display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed #232828; font-size: clamp(9px, 1.05vw, 10px); color: #93A3A0; letter-spacing: .1em; }
+  .rec-row b { color: var(--cream); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
+  .bar { height: 6px; background: #232828; margin-top: 8px; }
+  .bar i { display: block; height: 6px; background: var(--ochre); width: 0; }
+  .controls { margin: 18px 0 0; padding: 12px 0 0; border-top: 1px solid #2B3130; display: grid; grid-template-columns: 64px 1fr; gap: 6px 12px; }
+  .controls dt { font-size: clamp(8px, .95vw, 9px); letter-spacing: .2em; color: var(--ochre); }
+  .controls dd { margin: 0; font-size: clamp(9px, 1.05vw, 10px); color: #93A3A0; }
+  @media (max-width: 720px) {
+    #shell { position: fixed; inset: 0; border: 0; }
+    .play-grid { grid-template-columns: 1fr; gap: 18px; }
+    .record { border-left: 0; border-top: 1px solid #2B3130; padding: 14px 0 0; }
+    .spark i { width: 16px; }
   }
-  #start button:hover { background: var(--cream); border-color: var(--cream); }
-  #start button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+  .voice { color: var(--ochre); font-size: clamp(9px, 1.1vw, 10px); letter-spacing: .16em; margin: auto 0 0; padding-top: 18px; }
+  .spark { display: flex; align-items: flex-end; gap: 6px; height: 66px; margin: 4px 0 10px; border-bottom: 1px solid #2B3130; }
+  .spark i { width: 22px; background: #3A4340; min-height: 2px; }
+  .spark i.top { background: var(--ochre); }
+  .hist-row { display: grid; grid-template-columns: 44px 1fr 90px; gap: 10px; align-items: baseline; font-size: clamp(9px, 1.05vw, 10px); color: #93A3A0; padding: 4px 0; border-bottom: 1px dashed #232828; letter-spacing: .08em; }
+  .hist-row b { color: var(--cream); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
+  .pane[hidden] { display: none; }
+  .wordmark {
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700;
+    font-size: clamp(22px, 3.6vw, 40px); letter-spacing: .18em; margin: 0 0 2px; line-height: 1.1;
+  }
+  .wordmark em { font-style: normal; color: var(--ochre); }
+  .pitch { max-width: 46ch; line-height: 1.65; color: #93A3A0; font-size: clamp(10px, 1.25vw, 12px); margin: 10px 0 14px; }
+  .meta { font-size: clamp(9px, 1.1vw, 10px); letter-spacing: .14em; color: var(--steel); margin: 0 0 16px; }
+  .meta b { color: var(--cream); font-weight: 500; }
+  .btn {
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(9px, 1.1vw, 11px);
+    letter-spacing: .18em; padding: 9px 16px; border: 1px solid var(--ochre);
+    background: transparent; color: var(--ochre); cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--cream); border-color: var(--cream); color: var(--ink); }
+  .btn:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+  .btn:disabled { border-color: #39403F; color: #4C5553; cursor: not-allowed; }
+  .btn.primary {
+    background: var(--ochre); border-color: var(--ochre); color: var(--ink);
+    font-size: clamp(11px, 1.4vw, 14px); padding: 13px 30px;
+  }
+  .btn.primary:hover { background: var(--cream); border-color: var(--cream); }
+  .hint { color: #6E7C7A; font-size: clamp(8px, 1vw, 10px); letter-spacing: .12em; margin: 12px 0 0; }
+  .row {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 14px; align-items: center;
+    padding: 15px 0; border-bottom: 1px dashed #2B3130;
+  }
+  .row:last-of-type { border-bottom: 0; }
+  .row .nm { font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(10px, 1.25vw, 12px); letter-spacing: .1em; }
+  .row .ds { color: #93A3A0; font-size: clamp(9px, 1.05vw, 10px); margin-top: 3px; }
+  .row .price { color: var(--ochre); font-size: clamp(9px, 1.1vw, 11px); letter-spacing: .1em; }
+  .row.owned .nm, .row.owned .ds { color: #5C6664; }
+  .row.owned .price { color: #5C6664; }
+  .tag {
+    font-size: clamp(8px, .95vw, 9px); letter-spacing: .2em; color: var(--ochre);
+    border: 1px solid #4A4230; padding: 3px 7px;
+  }
+  .ledger { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px 18px; margin: 0; }
+  .ledger div { border-left: 2px solid #2B3130; padding-left: 10px; }
+  .ledger dt { font-size: clamp(8px, .95vw, 9px); letter-spacing: .2em; color: var(--steel); }
+  .ledger dd { margin: 4px 0 0; font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(14px, 2vw, 20px); letter-spacing: .08em; }
+  .shell-foot {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 16px 9px; border-top: 1px solid #2B3130; color: #6E7C7A;
+    font-size: clamp(8px, .95vw, 9px); letter-spacing: .14em;
+  }
+  .shell-note { color: var(--ochre); }
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="c" width="960" height="600" aria-label="Chaos Kiosk grey box"></canvas>
-  <div id="start">
-    <div>
-      <p class="kicker">UNIT 07 · DECK 4</p>
-      <h1>CHAOS KIOSK</h1>
-      <p>Gravity turns every twelve seconds. Drag stock into the machine, strap the rows you care about, and serve the queue. Mouse only. Press R to restart.</p>
-      <button id="go">START SHIFT</button>
+  <div id="shell" role="dialog" aria-label="Service mode">
+    <div class="shell-head">
+      <span class="shell-unit">UNIT 07 · SERVICE MODE</span>
+      <span class="shell-wallet">SCRIP <b id="wallet">0</b></span>
+    </div>
+    <div class="shell-tabs" role="tablist" aria-label="Service mode">
+      <button class="tab" role="tab" data-tab="play" aria-selected="true" aria-controls="pane-play">PLAY</button>
+      <button class="tab" role="tab" data-tab="bench" aria-selected="false" aria-controls="pane-bench">BENCH</button>
+      <button class="tab" role="tab" data-tab="ledger" aria-selected="false" aria-controls="pane-ledger">LEDGER</button>
+      <button class="tab" role="tab" data-tab="config" aria-selected="false" aria-controls="pane-config">CONFIG</button>
+    </div>
+    <div class="shell-body">
+      <section class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+        <div class="play-grid">
+          <div>
+            <h1 class="wordmark">CHAOS <em>KIOSK</em></h1>
+            <p class="pitch">Gravity turns every twelve seconds. Drag stock into the machine, strap the rows you cannot afford to lose, and catch what falls. Serve the queue before it gives up on you.</p>
+            <p class="meta">BEST <b id="best">0</b> / 9 &nbsp;·&nbsp; RUNS <b id="runs">0</b> &nbsp;·&nbsp; FITTINGS <b id="fitted">0</b></p>
+            <button id="startRun" class="btn primary">START RUN</button>
+            <p class="hint">MOUSE + KEYBOARD · R RESTARTS A RUN · ESC LEAVES THE REPORT</p>
+            <dl class="controls">
+              <dt>DRAG</dt><dd>move stock · drop on a customer to serve</dd>
+              <dt>CLICK</dt><dd>a falling product to catch it before the glass</dd>
+              <dt>1 2 3</dt><dd>strap or release a shelf</dd>
+            </dl>
+          </div>
+          <aside class="record">
+            <div class="record-h">SHIFT RECORD</div>
+            <div class="rec-row"><span>SHIFT 1</span><b id="rec1">—</b></div>
+            <div class="rec-row"><span>SHIFT 2</span><b id="rec2">—</b></div>
+            <div class="rec-row"><span>SHIFT 3</span><b id="rec3">—</b></div>
+            <div class="record-h" style="margin-top:18px">NEXT FITTING</div>
+            <div class="rec-row" style="border-bottom:0"><span id="nextName">—</span><b id="nextPrice"></b></div>
+            <div class="bar"><i id="nextBar"></i></div>
+          </aside>
+        </div>
+        <p class="voice" id="shellVoice"></p>
+      </section>
+
+      <section class="pane" id="pane-bench" role="tabpanel" aria-labelledby="tab-bench" hidden>
+        <p class="pitch">Fittings are permanent. Every run pays scrip; spend it here before the next one.</p>
+        <div id="benchList"></div>
+      </section>
+
+      <section class="pane" id="pane-ledger" role="tabpanel" aria-labelledby="tab-ledger" hidden>
+        <dl class="ledger" id="ledger"></dl>
+        <div class="record-h" style="margin-top:22px">LAST RUNS · SCRIP BANKED</div>
+        <div class="spark" id="spark" aria-hidden="true"></div>
+        <div id="history"></div>
+        <p class="hint" id="ledgerVerdict"></p>
+        <p class="hint" id="ledgerNote"></p>
+      </section>
+
+      <section class="pane" id="pane-config" role="tabpanel" aria-labelledby="tab-config" hidden>
+        <div class="row"><div><div class="nm">SOUND</div><div class="ds">Synthesised live — hum, clamps, motif.</div></div><div></div><button class="btn" id="cfgSound">ON</button></div>
+        <div class="row"><div><div class="nm">MOTION</div><div class="ds">Shake, hit-stop and the typing log.</div></div><div></div><button class="btn" id="cfgMotion">FULL</button></div>
+        <div class="row"><div><div class="nm">SAVE</div><div class="ds" id="cfgSaveDesc">Scrip and fittings are stored in this browser.</div></div><div></div><button class="btn" id="cfgReset">RESET</button></div>
+        <div class="row"><div><div class="nm">SESSION LOG</div><div class="ds">Export this browser session's events as CSV.</div></div><div></div><button class="btn" id="cfgExport">EXPORT</button></div>
+        <p class="hint">AI DISCLOSURE: CODE, COPY AND ART DIRECTION WERE BUILT WITH AI MODELS. AUDIO IS SYNTHESISED AT RUNTIME; NO TRACKS OR SAMPLES SHIP.</p>
+        <p class="hint">BUILD 1.0.7 · RUNS FROM A SINGLE HTML FILE · NO EXTERNAL REQUESTS</p>
+      </section>
+    </div>
+    <div class="shell-foot">
+      <span id="shellNote" class="shell-note" role="status" aria-live="polite"></span>
+      <span id="saveState">SAVE OK</span>
     </div>
   </div>
-</div>
 <script src="rules.js"></script>
 <script>
 (() => {
@@ -65,14 +194,20 @@
   const W = 960, H = 600;
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
-  const startCard = document.getElementById("start");
-  const goBtn = document.getElementById("go");
+  const shellEl = document.getElementById("shell");
+  const walletEl = document.getElementById("wallet");
+  const noteEl = document.getElementById("shellNote");
+  const saveStateEl = document.getElementById("saveState");
+  const startRunBtn = document.getElementById("startRun");
+  const benchListEl = document.getElementById("benchList");
+  const ledgerEl = document.getElementById("ledger");
+  const ledgerNoteEl = document.getElementById("ledgerNote");
   const qp = new URLSearchParams(location.search);
   const blind = qp.get("blind") === "1";
   const participant = (qp.get("p") || "anon").slice(0, 12);
   const flipEvery = Math.min(20, Math.max(6, Number(qp.get("flip")) || 12));
   const maxStraps = Math.min(3, Math.max(1, Number(qp.get("straps")) || 2));
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const MACHINE = { x: 40, y: 90, w: 620, h: 470 };
   const SHELF_Y = [190, 310, 430];
@@ -146,6 +281,7 @@
       cap: R.CAP, refill: R.REFILL, maxStraps, glassUp: false, glass: 0, comboWindow: COMBO_WINDOW,
       charge: R.CAP, chargeDelay: 0, chargeLock: 0,
       cracked: [0, 1, 2].map(() => [false, false, false, false]),
+      run: { coins: 0, serves: 0, catches: 0, walkouts: 0 }, earned: 0, credited: false,
       combo: { count: 0, window: 0 }, maxCombo: 0, comboPop: 0, flipWalkout: false,
       overdrive: false, caught: 0, spawnEvery: 6.5, patience: 14, restock: 2, cursor: "",
       voice: { key: "", text: "", shown: 0, hold: 0, queue: [], pick: 0, cool: 0 },
@@ -268,6 +404,7 @@
 
   function boot() {
     G = fresh();
+    applyBench(G);
     startShift(startAt);
   }
 
@@ -540,7 +677,8 @@
   function serve(item, cust) {
     if (item.type === cust.type) {
       const mult = R.comboMultiplier(G.combo.count);
-      const pay = R.payout(TYPES[item.type].value, cust.patience / cust.max, mult);
+      const base = R.payout(TYPES[item.type].value, cust.patience / cust.max, mult);
+      const pay = SAVE.owned.includes("pay") ? Math.round(base * 1.2) : base;
       G.coins += pay;
       G.served++;
       G.combo = R.comboStep(G.combo, 0, true, false, G.comboWindow);
@@ -595,8 +733,13 @@
     if (!G) return;
     if (G.title) { ensureAudio(); startGame(); return; }
     if (G.over) {
-      if (G.pick) {
-        const p = toLogical(e);
+      const p = toLogical(e);
+      if (!G.pick) {
+        const r = serviceBtnRect();
+        if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { openShell("play"); return; }
+        return;
+      }
+      {
         for (let i = 0; i < G.pick.length; i++) {
           const r = cardRect(i);
           if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) {
@@ -778,6 +921,17 @@
     const stars = R.starsFor(G.coins, G.strikes, sh);
     G.stars[G.shift] = Math.max(G.stars[G.shift] || 0, stars);
     log("shift_end", { coins: G.coins, served: G.served, strikes: G.strikes, stars });
+    G.run.coins += G.coins;
+    G.run.serves += G.served;
+    G.run.catches += G.caught;
+    G.run.walkouts += G.strikes;
+    if (G.shift >= SHIFTS.length - 1 && !G.credited) {
+      G.credited = true;
+      G.earned = G.run.coins;
+      SAVE = R.earn(SAVE, G.run.coins, { serves: G.run.serves, catches: G.run.catches,
+                                         walkouts: G.run.walkouts, best: G.stars });
+      persist();
+    }
     beep(240, 0.4, "triangle", 0.05);
     say(stars >= 3 ? "end3" : stars === 2 ? "end2" : "end1");
     G.pick = G.shift < SHIFTS.length - 1 ? pickTwoUpgrades() : null;
@@ -1303,6 +1457,7 @@
   }
 
   function cardRect(i) { return { x: 210 + i * 286, y: 280, w: 266, h: 104 }; }
+  function serviceBtnRect() { return { x: 370, y: 356, w: 220, h: 34 }; }
 
   function drawCard(key, i) {
     const r = cardRect(i), u = UPGRADES[key], hot = G.hover === i;
@@ -1366,8 +1521,18 @@
       ctx.fillText(verdict(total), 480, T.y + 214);
       ctx.fillStyle = C.ink; ctx.font = fMono(10);
       ctx.fillText(G.owned.length ? "UPGRADES: " + G.owned.map(k => UPGRADES[k].name).join(" · ") : "NO UPGRADES", 480, T.y + 244);
-      ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
-      ctx.fillText("press R to run it again  ·  E to export the session log", 480, T.y + 300);
+      const earned = G.earned || G.run.coins;
+      ctx.fillStyle = C.ochre; ctx.font = fMono(12);
+      ctx.fillText("+" + earned + " SCRIP BANKED", 480, T.y + 262);
+      ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+      ctx.fillText("press R to run it again  ·  E to export the log", 480, T.y + 342);
+    }
+
+    if (!G.pick) {
+      const r = serviceBtnRect();
+      box(r.x, r.y, r.w, r.h, C.ink, C.ink);
+      ctx.fillStyle = C.cream; ctx.font = fDisp(11); ctx.textAlign = "center";
+      ctx.fillText("RETURN TO SERVICE", r.x + r.w / 2, r.y + 22);
     }
 
     const bars = [];
@@ -1375,9 +1540,9 @@
     const barcodeW = bars.reduce((a, b) => a + b + 3, -3);
     let bx = 480 - barcodeW / 2;
     ctx.fillStyle = "rgba(23,25,26,.75)";
-    for (const wgt of bars) { ctx.fillRect(bx, T.y + 366, wgt, 30); bx += wgt + 3; }
+    for (const wgt of bars) { ctx.fillRect(bx, T.y + 380, wgt, 30); bx += wgt + 3; }
     ctx.fillStyle = "#55504B"; ctx.font = fMono(7); ctx.textAlign = "center";
-    ctx.fillText("07-" + String(G.shift + 1).padStart(2, "0") + "-" + String(G.coins).padStart(3, "0"), 480, T.y + 412);
+    ctx.fillText("07-" + String(G.shift + 1).padStart(2, "0") + "-" + String(G.coins).padStart(3, "0"), 480, T.y + 424);
   }
 
   function frame(now) {
@@ -1401,7 +1566,9 @@
   canvas.addEventListener("pointercancel", pointerUp);
 
   window.addEventListener("keydown", e => {
+    if (SCENE === "shell") return;
     const k = e.key.toLowerCase();
+    if (G && G.over && !G.pick && e.key === "Escape") { openShell("play"); return; }
     if (k === "m") {
       muted = !muted;
       if (!muted) ensureAudio();
@@ -1429,32 +1596,271 @@
     G.title = false;
     paused = false;
     G.last = performance.now();
-    startCard.classList.add("hidden");
     boot();
     beep(440, 0.12, "triangle", 0.05, 660);
   }
 
   function restart() {
-    startCard.classList.add("hidden");
+    closeShell();
     G.title = false;
     paused = false;
     G.last = performance.now();
     boot();
   }
-  goBtn.addEventListener("click", startGame);
-  startCard.addEventListener("click", startGame);
-  addEventListener("keydown", e => {
-    if (G && G.title && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); startGame(); }
+  // ---------- save ----------
+  const SAVE_KEY = "chaos-kiosk-save-v1";
+  let storageOk = true;
+  let SAVE = R.blankSave();
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      SAVE = R.migrate(raw ? JSON.parse(raw) : null);
+    } catch (_) {
+      storageOk = false;
+      SAVE = R.blankSave();
+    }
+    saveStateEl.textContent = storageOk ? "SAVE OK" : "SAVE UNAVAILABLE · SESSION ONLY";
+  }
+
+  function persist() {
+    if (!storageOk) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }
+    catch (_) { storageOk = false; saveStateEl.textContent = "SAVE UNAVAILABLE · SESSION ONLY"; }
+  }
+
+  // ---------- service panel ----------
+  let SCENE = "shell", shellTab = "play";
+  document.getElementById("cfgMotion").textContent = reduceMotion ? "REDUCED" : "FULL";
+  document.getElementById("cfgSound").textContent = muted ? "OFF" : "ON";
+
+  function note(text) {
+    noteEl.textContent = text || "";
+    clearTimeout(note.t);
+    note.t = setTimeout(() => { noteEl.textContent = ""; }, 3200);
+  }
+
+  function applyBench(g) {
+    if (SAVE.owned.includes("cap")) g.cap += 30;
+    if (SAVE.owned.includes("charge")) g.refill = Math.round(g.refill * 1.6 * 10) / 10;
+    if (SAVE.owned.includes("rail")) g.maxStraps = 3;
+    if (SAVE.owned.includes("glass")) g.glassUp = true;
+    if (SAVE.owned.includes("combo")) g.comboWindow = 5.5;
+  }
+
+  function renderBench() {
+    benchListEl.innerHTML = "";
+    for (const [key, item] of Object.entries(R.BENCH)) {
+      const owned = SAVE.owned.includes(key);
+      const row = document.createElement("div");
+      row.className = "row" + (owned ? " owned" : "");
+      const left = document.createElement("div");
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = item.name;
+      const ds = document.createElement("div"); ds.className = "ds"; ds.textContent = item.desc;
+      left.append(nm, ds);
+      const price = document.createElement("div");
+      price.className = "price"; price.textContent = owned ? "—" : item.price + " SCRIP";
+      const act = document.createElement("button");
+      act.className = "btn";
+      if (owned) {
+        act.textContent = "FITTED";
+        act.disabled = true;
+      } else {
+        act.textContent = "BUY";
+        act.disabled = SAVE.wallet < item.price;
+        act.setAttribute("aria-label", "Buy " + item.name + " for " + item.price + " scrip");
+        act.addEventListener("click", () => {
+          const res = R.buy(SAVE, key);
+          if (res.ok) {
+            SAVE = res.save; persist(); renderShell("bench");
+            note("FITTED: " + item.name);
+            beep(660, 0.08, "triangle", 0.04, 880);
+          } else note(res.why === "funds" ? "NOT ENOUGH SCRIP." : "CANNOT FIT THAT.");
+        });
+      }
+      row.append(left, price, act);
+      benchListEl.append(row);
+    }
+  }
+
+  function renderPlay() {
+    const star = n => n > 0 ? "★".repeat(n) : "—";
+    document.getElementById("rec1").textContent = star(SAVE.best[0]);
+    document.getElementById("rec2").textContent = star(SAVE.best[1]);
+    document.getElementById("rec3").textContent = star(SAVE.best[2]);
+    const left = Object.entries(R.BENCH).filter(([k]) => !SAVE.owned.includes(k));
+    const next = left.sort((a, b) => a[1].price - b[1].price)[0];
+    const nameEl = document.getElementById("nextName"), priceEl = document.getElementById("nextPrice");
+    const bar = document.getElementById("nextBar");
+    if (!next) {
+      nameEl.textContent = "FULLY FITTED";
+      priceEl.textContent = "—";
+      bar.style.width = "100%";
+    } else {
+      nameEl.textContent = next[1].name;
+      priceEl.textContent = SAVE.wallet >= next[1].price
+        ? next[1].price + " · READY"
+        : SAVE.wallet + " / " + next[1].price;
+      bar.style.width = Math.min(100, Math.round(SAVE.wallet / next[1].price * 100)) + "%";
+    }
+    const lines = [
+      "NO OPERATOR LOGGED. THE QUEUE IS ALREADY WAITING.",
+      "ONE RUN LOGGED. THE MACHINE IS NOT IMPRESSED YET.",
+      "STILL HERE? THE STOCK IS NOT.",
+      "YOU HAVE A REGULAR'S HABIT. I RESPECT THAT.",
+      "THE LEDGER REMEMBERS EVERY RUN. SO DO I."
+    ];
+    const idx = SAVE.runs === 0 ? 0 : SAVE.runs === 1 ? 1 : SAVE.runs < 4 ? 2 : SAVE.runs < 8 ? 3 : 4;
+    document.getElementById("shellVoice").textContent = SAVE.owned.length === Object.keys(R.BENCH).length
+      ? "FULLY FITTED. THE WALLET WILL NOTICE."
+      : lines[idx];
+  }
+
+  function renderHistory() {
+    const hist = SAVE.history || [];
+    const spark = document.getElementById("spark");
+    const list = document.getElementById("history");
+    spark.innerHTML = ""; list.innerHTML = "";
+    if (!hist.length) {
+      list.innerHTML = '<div class="hist-row"><span>—</span><span>NO RUNS YET</span><span></span></div>';
+      return;
+    }
+    const max = Math.max(...hist.map(h => h.coins), 1);
+    for (let i = hist.length - 1; i >= 0; i--) {
+      const bar = document.createElement("i");
+      bar.style.height = Math.max(3, Math.round(hist[i].coins / max * 60)) + "px";
+      if (i === 0) bar.className = "top";
+      spark.append(bar);
+    }
+    hist.forEach((h, i) => {
+      const row = document.createElement("div");
+      row.className = "hist-row";
+      const n = document.createElement("span"); n.textContent = "#" + (SAVE.runs - i);
+      const c = document.createElement("span"); c.textContent = h.coins + " SCRIP";
+      const s2 = document.createElement("b"); s2.textContent = h.stars.reduce((a, b) => a + b, 0) + " ★";
+      row.append(n, c, s2);
+      list.append(row);
+    });
+  }
+
+  function renderLedger() {
+    const cells = [
+      ["BEST RUN", R.totalStars(SAVE) + " / 9"],
+      ["RUNS", SAVE.runs],
+      ["SERVED", SAVE.serves],
+      ["CAUGHT", SAVE.catches],
+      ["WALKOUTS", SAVE.walkouts],
+      ["FITTINGS", SAVE.owned.length + " / " + Object.keys(R.BENCH).length],
+      ["SHIFT 1", SAVE.best[0] + " ★"],
+      ["SHIFT 2", SAVE.best[1] + " ★"],
+      ["SHIFT 3", SAVE.best[2] + " ★"]
+    ];
+    ledgerEl.innerHTML = "";
+    for (const [k, v] of cells) {
+      const d = document.createElement("div");
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      d.append(dt, dd);
+      ledgerEl.append(d);
+    }
+    const vEl = document.getElementById("ledgerVerdict");
+    if (vEl) vEl.textContent = SAVE.runs === 0 ? "" : "BEST RUN: " + verdict(R.totalStars(SAVE));
+    ledgerNoteEl.textContent = SAVE.runs === 0
+      ? "NO RUNS LOGGED. THE MACHINE IS WAITING."
+      : "THE MACHINE HAS LOGGED " + SAVE.runs + " RUN" + (SAVE.runs === 1 ? "" : "S") + ".";
+  }
+
+  function renderShell(tab) {
+    if (tab) shellTab = tab;
+    for (const b of shellEl.querySelectorAll(".tab")) {
+      const on = b.dataset.tab === shellTab;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    }
+    for (const pane of shellEl.querySelectorAll(".pane")) pane.hidden = pane.id !== "pane-" + shellTab;
+    walletEl.textContent = SAVE.wallet;
+    document.getElementById("best").textContent = R.totalStars(SAVE);
+    document.getElementById("runs").textContent = SAVE.runs;
+    document.getElementById("fitted").textContent = SAVE.owned.length;
+    renderPlay();
+    if (shellTab === "bench") renderBench();
+    if (shellTab === "ledger") { renderLedger(); renderHistory(); }
+  }
+
+  function openShell(tab) {
+    SCENE = "shell";
+    shellEl.classList.remove("hidden");
+    if (G) G.title = true;
+    paused = true;
+    renderShell(tab || "play");
+    const active = shellEl.querySelector('.tab[aria-selected="true"]');
+    if (active) active.focus();
+  }
+
+  function closeShell() {
+    SCENE = "run";
+    shellEl.classList.add("hidden");
+  }
+
+  for (const b of shellEl.querySelectorAll(".tab")) {
+    b.addEventListener("click", () => renderShell(b.dataset.tab));
+    b.addEventListener("keydown", e => {
+      const tabs = [...shellEl.querySelectorAll(".tab")];
+      const i = tabs.indexOf(b);
+      let j = -1;
+      if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = tabs.length - 1;
+      if (j >= 0) { e.preventDefault(); renderShell(tabs[j].dataset.tab); tabs[j].focus(); }
+    });
+  }
+
+  startRunBtn.addEventListener("click", () => { closeShell(); startGame(); });
+
+  document.getElementById("cfgExport").addEventListener("click", () => {
+    downloadCsv();
+    note("SESSION LOG EXPORTED.");
   });
 
+  document.getElementById("cfgSound").addEventListener("click", e => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? "OFF" : "ON";
+    note(muted ? "SOUND OFF." : "SOUND ON.");
+  });
+
+  document.getElementById("cfgMotion").addEventListener("click", e => {
+    reduceMotion = !reduceMotion;
+    e.currentTarget.textContent = reduceMotion ? "REDUCED" : "FULL";
+    note(reduceMotion ? "MOTION REDUCED." : "MOTION FULL.");
+  });
+
+  let resetArmed = false;
+  document.getElementById("cfgReset").addEventListener("click", e => {
+    if (!resetArmed) {
+      resetArmed = true;
+      e.currentTarget.textContent = "CONFIRM";
+      note("PRESS AGAIN TO WIPE SCRIP AND FITTINGS.");
+      setTimeout(() => { if (resetArmed) { resetArmed = false; e.currentTarget.textContent = "RESET"; } }, 3000);
+      return;
+    }
+    resetArmed = false;
+    e.currentTarget.textContent = "RESET";
+    SAVE = R.blankSave();
+    persist();
+    renderShell("config");
+    note("SAVE WIPED.");
+  });
+
+  loadSave();
   G = fresh();
   if (blind) {
-    startCard.classList.add("hidden");
+    closeShell();
     boot();
   } else {
-    startShift(startAt);
     G.title = true;
     paused = true;
+    openShell("play");
   }
   requestAnimationFrame(frame);
 
@@ -1495,6 +1901,8 @@
       charge: +G.charge.toFixed(1), chargeLock: +G.chargeLock.toFixed(2),
       combo: G.combo.count, maxCombo: G.maxCombo,
       overdrive: G.overdrive, caught: G.caught, hintCatch: G.hintCatch,
+      earned: G.earned || 0, runCoins: G.run ? G.run.coins : 0,
+      wallet: SAVE.wallet, scene: SCENE, saved: SAVE.owned.slice(),
       voice: G.voice ? { key: G.voice.key, text: G.voice.text, shown: +G.voice.shown.toFixed(1),
                          queued: G.voice.queue.length } : null,
       falling: G.items.filter(i => i.state === "falling").length,

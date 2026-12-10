@@ -1,6 +1,6 @@
 # Chaos Kiosk — Blueprint
 
-> **Version:** 1.0.7 · **Status:** Character pass shipped — the kiosk speaks · **Owner:** the builder
+> **Version:** 1.0.8 · **Status:** Service mode shipped — scrip, bench, ledger · **Owner:** the builder
 > **Authority:** this file is the single source of truth for the game. Code,
 > art, copy and the pitch follow it. Where this file and any other document
 > disagree, this file wins and the other document is corrected.
@@ -175,6 +175,38 @@ crack. Each flip plays a four-note motif (0-7-3-10 semitones from 196 Hz) that
 transposes down to 147 Hz in overdrive, so the same figure sours when the
 machine overheats. The run report ends with the machine's verdict on your total
 stars. None of this is required to play; it is the game's voice.
+
+### M7d. Service mode — shipped in v1.0.8
+
+The game is no longer one screen. It opens on the kiosk's own service panel, an
+opaque 960×600 surface with four tabs and a footer that reports save state.
+
+- **PLAY** — wordmark, the pitch, best/runs/fittings, START RUN, a controls
+  block, and a live sidebar: the star record per shift and the cheapest fitting
+  you have not bought, with a progress bar against your wallet. The machine
+  addresses you under it, with the line chosen by your run count.
+- **BENCH** — six permanent fittings priced 60–150. Owned rows read FITTED and
+  are disabled; unaffordable rows are disabled with a dim price. Buying spends
+  scrip, persists, and refits the row immediately.
+- **LEDGER** — best run, runs, served, caught, walkouts, fittings, per-shift
+  stars, a bar chart of the last ten runs (newest in ochre) and the list under
+  it, then the machine's verdict on your best total.
+- **CONFIG** — sound, motion, reset (two-step confirm), session-log export, the
+  AI disclosure, and the build line.
+
+**Economy.** A full run pays 150–210 scrip in simulated play (measured over six
+seeds: 168–204). Six fittings cost 630 in total, so a full fit-out is roughly
+four runs. Prices were cut from an initial 120–220 after a run measured 46 and
+bought nothing.
+
+**Persistence.** `localStorage` under `chaos-kiosk-save-v1`, validated by
+`R.migrate` on every load: unknown fittings dropped, duplicates collapsed,
+counters coerced to non-negative integers, history capped at ten. Storage
+failure is caught and surfaced as `SAVE UNAVAILABLE · SESSION ONLY` rather than
+thrown; the game runs normally from `file://`.
+
+**Fittings are applied at run start** in `applyBench`, so a purchase takes
+effect on the next run, never mid-shift.
 
 ### M8. Delivery on rest flips
 
@@ -517,6 +549,17 @@ demo its voice inside the first ten seconds. (v1.0.7)
 sound, not music. Four notes on a fixed figure (0-7-3-10) give the flip an
 identity, and dropping it to 147 Hz in overdrive signals the speed change
 without a new asset. (v1.0.7)
+
+**D23 — Structure beats a longer single screen.** A judge who sees one canvas
+reads a demo; one who sees PLAY / BENCH / LEDGER / CONFIG reads a game. The
+panel is the kiosk's own maintenance interface, so the structure costs no new
+identity. Tabs are real buttons with a roving tabindex, arrow-key support and a
+visible focus ring, which a canvas menu could not have. (v1.0.8)
+
+**D24 — Progression must be earned and visible.** Scrip is the coins you already
+collect, banked at the end of a run and spent on permanent fittings; nothing is
+granted. The PLAY sidebar always names the cheapest fitting you are missing and
+how close your wallet is, so the next goal is never a mystery. (v1.0.8)
 
 ---
 

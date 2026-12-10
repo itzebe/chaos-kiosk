@@ -66,6 +66,8 @@ earned convert to one, two or three stars, and a three-star shift has to be clea
   priced by its value, saving the slot as well as the stock.
 - **Overdrive**: the last third of every shift speeds up — shorter flip, tighter
   queue, klaxon.
+- **A service panel, not a single screen**: PLAY / BENCH / LEDGER / CONFIG, with
+  scrip earned every run and six permanent fittings to spend it on.
 - **A kiosk with opinions**: a DOT-matrix shift log comments on every catch,
   crack, walkout and combo in the machine's own voice, the dial acts as its
   face, and the run ends with its verdict on your stars.
