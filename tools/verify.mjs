@@ -103,6 +103,15 @@ if (peak > 1) fail(`audio: peak ${peak} clips`);
 if (peak < 0.05) fail(`audio: peak ${peak} is silent`);
 console.log(`  run: scene=${scene} audioPeak=${peak.toFixed(3)} audioRms=${rms.toFixed(3)}`);
 
+// A shift that ends naturally and is then ended again must pay once.
+const ends = await page.evaluate(() => {
+  const k = window.__kiosk;
+  k.endShiftNow(); k.endShiftNow();
+  return k.csv().split("\n").filter(l => l.includes('"shift_end"')).length;
+});
+if (ends !== 1) fail(`endShift: ${ends} shift_end events for one shift, expected 1`);
+else console.log("  endShift: one payout per shift");
+
 if (offOrigin.length) fail(`network: ${offOrigin.length} off-origin request(s), first ${offOrigin[0]}`);
 else console.log("  network: 0 off-origin requests");
 if (errors.length) fail(`console: ${errors.length} error(s), first: ${errors[0]}`);
