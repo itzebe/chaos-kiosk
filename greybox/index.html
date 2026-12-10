@@ -81,6 +81,7 @@
   .tgt div { padding: 2px 9px 4px; border-left: 1px solid #D8CFBC; }
   .tgt div:first-child { border-left: 0; }
   .ticket .fld:last-of-type { border-bottom: 0; padding-bottom: 7px; }
+  [data-last][hidden] { display: none; }
   .tgt b { display: block; font-family: "Plex", ui-monospace, monospace; font-weight: 500; font-size: 7px; letter-spacing: .16em; color: #6E6259; }
   .tgt span { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(11px, 1.25vw, 13px); }
   .spark-cap { margin: -6px 0 10px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .18em; color: #6E6259; }
@@ -299,9 +300,9 @@
               <div class="bar"><i id="nextBar"></i></div>
               <div class="ticket-sec sec-detail">FITTED</div>
               <div class="fitted-list sec-detail" id="fittedList">NONE YET</div>
-              <div class="ticket-sec sec-detail">LAST RUN</div>
-              <div class="fld sec-detail"><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
-              <div class="fld sec-detail"><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
+              <div class="ticket-sec sec-detail" data-last>LAST RUN</div>
+              <div class="fld sec-detail" data-last><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
+              <div class="fld sec-detail" data-last><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
               <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK</span></button>
             </div>
           </div>
@@ -2202,6 +2203,7 @@
     document.getElementById("t3").textContent = "$" + cfg.three;
     document.getElementById("lastCoins").textContent = last ? "$" + last.coins : "—";
     document.getElementById("lastStars").innerHTML = cells(lastTotal);
+    document.querySelectorAll("[data-last]").forEach(el => { el.hidden = !last; });
     const left = Object.entries(R.BENCH).filter(([k]) => !SAVE.owned.includes(k));
     const next = left.sort((a, b) => a[1].price - b[1].price)[0];
     const nameEl = document.getElementById("nextName"), priceEl = document.getElementById("nextPrice");
