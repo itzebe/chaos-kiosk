@@ -47,6 +47,9 @@ but it is meant for a mouse and a keyboard.
   the plan and the catch is the emergency.
 - **Overdrive**: at 68 % of every shift the machine speeds up, the queue tightens
   and the klaxon goes.
+- **Rendered in 3D.** A hand-rolled perspective camera and a `box3` primitive
+  draw the cabinet, its shelves, the stock and the queue as solids with lit
+  tops, shaded sides and contact shadows. No library, no network, still one file.
 - **Service mode.** The game opens on the kiosk's own work order — a sheet clipped
   inside the service bay, with four numbered tabs: PLAY, BENCH, LEDGER, CONFIG. Every run pays scrip into a saved wallet; the BENCH sells six permanent
   fittings (heavier clamps, a third rail, reinforced glass, a longer combo window,

@@ -1,6 +1,6 @@
 # Chaos Kiosk — Blueprint
 
-> **Version:** 1.0.9 · **Status:** Service mode shipped; panel rebuilt as a work order · **Owner:** the builder
+> **Version:** 1.1.0 · **Status:** Rendered in 3D — the cabinet is a room, not a diagram · **Owner:** the builder
 > **Authority:** this file is the single source of truth for the game. Code,
 > art, copy and the pitch follow it. Where this file and any other document
 > disagree, this file wins and the other document is corrected.
@@ -549,6 +549,32 @@ demo its voice inside the first ten seconds. (v1.0.7)
 sound, not music. Four notes on a fixed figure (0-7-3-10) give the flip an
 identity, and dropping it to 147 Hz in overdrive signals the speed change
 without a new asset. (v1.0.7)
+
+**D27 — The game is drawn in 3D, not illustrated in 2D.** The scene is a
+hand-rolled perspective renderer: one camera at z = 900, a projection `s = fov /
+(camZ - z)`, and a `box3` primitive that paints a top face, one side face and a
+front face in three shades of one colour. No library, no shader, no network; it
+is 60 lines and it runs at 16.67 ms. The cabinet gains a cavity, shelves with
+depth, a glass with two reflection bands, a hazard skirt and a service tray; the
+stock becomes prisms standing on those shelves with contact shadows; the queue
+becomes three lit niches behind a counter. Gameplay never leaves the z = 0
+plane, so physics and hit-testing are unchanged: the pointer is inverse-
+projected once and everything downstream keeps working in world units. (v1.1.0)
+
+**D28 — Reference, not imitation.** *Arcade Paradise* earns its loop by making
+the player do the chore before the reward and then letting the space visibly
+grow; *Supermarket Simulator* makes every sale a visible step and keeps the
+routine legible in low-poly 3D. Both lessons are applied as structure, not as
+art: the bench sells fittings that change the machine you look at, and the
+camera holds a lit, readable diorama so a stranger understands the scene in one
+glance. Nothing is copied — the palette, type and voice remain this game's.
+(v1.1.0)
+
+**D29 — Teach in the machine's voice, once.** A first-time player gets three
+lines in the shift log at 1.2 s, 6.5 s and 12.5 s — drag to serve, strap with
+1/2/3, click a falling product. They fire only when `SAVE.runs === 0`, so they
+never repeat, and they use the same deadpan register as everything else instead
+of a modal tutorial. (v1.1.0)
 
 **D25 — The panel is a document, not a dashboard.** The first service panel was a
 dark rectangle with underlined tabs, a wide-tracked wordmark and a yellow CTA —
