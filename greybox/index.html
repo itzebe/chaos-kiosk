@@ -8,7 +8,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Chaos Kiosk">
 <meta property="og:description" content="A vending-machine attendant game. Gravity turns every twelve seconds. Strap what you cannot afford to lose.">
-<meta property="og:image" content="assets/cover.png">
+<meta property="og:image" content="https://chaos-kiosk.vercel.app/assets/cover.png">
+<meta property="og:url" content="https://chaos-kiosk.vercel.app/">
+<meta property="og:site_name" content="Chaos Kiosk">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317191A'/%3E%3Crect x='10' y='7' width='12' height='18' fill='%23C05B45'/%3E%3Crect x='10' y='14' width='12' height='5' fill='%23EDE6D6'/%3E%3C/svg%3E">
 <title>Chaos Kiosk</title>
@@ -20,39 +22,340 @@
   body { display: grid; place-items: center; font-family: "Plex", ui-monospace, monospace; }
   #wrap { width: min(96vw, 960px); position: relative; }
   canvas { width: 100%; aspect-ratio: 960 / 600; display: block; background: var(--panel); cursor: default; touch-action: none; }
-  #start {
-    position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: center;
-    text-align: center; background: transparent; color: var(--cream); padding: 0 24px 5%; cursor: pointer;
+  #shell {
+    position: absolute; inset: 0; display: flex; flex-direction: column; padding: 12px 12px 13px;
+    background: linear-gradient(180deg, #242A29 0, #161A1B 46%, #0F1213 100%);
+    border: 1px solid #2B3130; overflow: hidden; text-align: left;
   }
-  #start .kicker, #start h1, #start p {
-    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
-    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  #shell::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(circle at 7px 7px, #59635F 0 2.4px, #2A3130 3px, transparent 3.7px),
+      radial-gradient(circle at calc(100% - 7px) 7px, #59635F 0 2.4px, #2A3130 3px, transparent 3.7px),
+      radial-gradient(circle at 7px calc(100% - 7px), #59635F 0 2.4px, #2A3130 3px, transparent 3.7px),
+      radial-gradient(circle at calc(100% - 7px) calc(100% - 7px), #59635F 0 2.4px, #2A3130 3px, transparent 3.7px);
   }
-  #start h1 {
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: clamp(22px, 3.4vw, 40px);
-    letter-spacing: .22em; margin: 0 0 6px; font-weight: 700;
+  .rail { position: relative; z-index: 1; display: flex; gap: 3px; padding: 0 12px; }
+  .tab {
+    position: relative; border: 1px solid #39413F; border-bottom: 0; background: #1E2424;
+    color: #7E8C89; cursor: pointer; padding: 8px 16px 7px;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .18em;
   }
-  #start .kicker { font-size: 10px; letter-spacing: .34em; color: var(--ochre); margin: 0 0 16px; }
-  #start p { max-width: 44ch; line-height: 1.7; color: #93A3A0; margin: 0 auto 22px; font-size: clamp(11px, 1.4vw, 13px); }
-  #start button {
-    font-family: "Archivo", ui-sans-serif, sans-serif; font-size: 13px; letter-spacing: .2em;
-    padding: 12px 28px; border: 2px solid var(--ochre); background: var(--ochre); color: var(--ink);
-    cursor: pointer;
+  .tab::before, .tab::after {
+    content: ""; position: absolute; top: 5px; width: 3px; height: 3px; border-radius: 50%;
+    background: #4C5755; box-shadow: inset 0 -1px 0 rgba(0,0,0,.6);
   }
-  #start button:hover { background: var(--cream); border-color: var(--cream); }
-  #start button:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+  .tab::before { left: 5px; } .tab::after { right: 5px; }
+  .tab:hover { color: #C8D2CF; background: #242B2B; }
+  .tab[aria-selected="true"] { background: var(--cream); color: var(--ink); border-color: var(--cream); }
+  .tab[aria-selected="true"]::before, .tab[aria-selected="true"]::after { background: #B9AE99; }
+  .tab:focus-visible { outline: 2px solid var(--ochre); outline-offset: -2px; }
+  .sheet {
+    position: relative; z-index: 1; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column;
+    background: var(--cream); color: var(--ink); box-shadow: 0 18px 36px rgba(0, 0, 0, .6);
+  }
+  .sheet-head { display: flex; align-items: flex-start; gap: 16px; padding: 13px 22px 9px; border-bottom: 2px solid var(--ink); }
+  .id { display: flex; align-items: baseline; gap: 13px; min-width: 0; flex-wrap: wrap; }
+  .doc-title { margin: 0; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(13px, 1.75vw, 22px); letter-spacing: -.01em; line-height: 1; }
+  .doc-sub { font-size: clamp(7px, .85vw, 8px); letter-spacing: .2em; color: #6E6259; white-space: nowrap; }
+  .wallet {
+    margin-left: auto; flex: none; transform: rotate(-2deg); border: 1.5px solid var(--ink); padding: 5px 12px 4px;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.1vw, 11px); letter-spacing: .12em;
+    box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
+  }
+  .body { flex: 1; min-height: 0; overflow: auto; padding: 13px 22px 2px; display: flex; flex-direction: column; }
+  .body::after {
+    content: ""; position: sticky; bottom: 0; flex: 0 0 26px; margin-top: -26px; pointer-events: none;
+    background: linear-gradient(rgba(237, 230, 214, 0), var(--cream)); opacity: 0; transition: opacity .15s;
+  }
+  .body.more::after { opacity: 1; }
+  .pane:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .pane[hidden] { display: none; }
+  .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: start; }
+  .elev { margin: 0; }
+  .elev svg { display: block; margin: 0 auto; height: clamp(180px, 21vw, 268px); width: auto; max-width: 100%; color: var(--ink); }
+  .elev figcaption {
+    display: flex; justify-content: space-between; margin-top: 2px;
+    font-size: clamp(7px, .85vw, 8px); letter-spacing: .2em; color: #6E6259;
+  }
+  .callouts { list-style: none; margin: 9px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 16px; }
+  .callouts li { display: flex; gap: 7px; font-size: clamp(7.5px, .9vw, 8.5px); line-height: 1.45; color: #4A4540; }
+  .callouts b {
+    flex: none; width: 13px; height: 13px; margin-top: 1px; border: 1px solid var(--ink); border-radius: 50%;
+    display: grid; place-items: center; font-family: "Archivo", ui-sans-serif, sans-serif; font-size: 7.5px;
+  }
+  .callouts em { font-style: normal; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; letter-spacing: .1em; color: var(--ink); }
+  .tgt { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px dotted #C4B9A4; }
+  .tgt div { padding: 2px 9px 4px; border-left: 1px solid #D8CFBC; }
+  .tgt div:first-child { border-left: 0; }
+  .ticket .fld:last-of-type { border-bottom: 0; padding-bottom: 7px; }
+  [data-last][hidden] { display: none; }
+  .tgt b { display: block; font-family: "Plex", ui-monospace, monospace; font-weight: 500; font-size: 7px; letter-spacing: .16em; color: #6E6259; }
+  .tgt span { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(11px, 1.25vw, 13px); }
+  .spark-cap { margin: -6px 0 10px; font-size: clamp(7px, .85vw, 8px); letter-spacing: .18em; color: #6E6259; }
+  .keys { margin: 9px 0 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .16em; color: #6E6259; }
+  .ticket { border: 1px solid var(--ink); display: flex; flex-direction: column; min-width: 0; }
+  .ticket-h {
+    background: var(--ink); color: var(--cream); padding: 5px 9px; display: flex; justify-content: space-between;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 8px; letter-spacing: .22em;
+  }
+  .fld {
+    display: flex; align-items: baseline; gap: 6px; padding: 2px 9px;
+    font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .1em; color: #5A5350;
+    border-bottom: 1px dotted #C4B9A4;
+  }
+  .fld > b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; letter-spacing: .06em; }
+  .fld .dots { flex: 1; border-bottom: 1px dotted #8E8270; margin-bottom: 3px; min-width: 8px; }
+  .stars { display: flex; gap: 3px; }
+  .stars i { width: 9px; height: 9px; border: 1px solid #8E8270; }
+  .stars i.on { background: #8E3B2C; border-color: #8E3B2C; }
+  .ticket-sec { padding: 3px 9px 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .22em; color: #6E6259; }
+  .ticket .bar { margin: 0 9px 7px; }
+  .ticket .fitted-list { padding: 0 9px 6px; }
+  .stub {
+    margin: 0; display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; border: 0;
+    border-top: 1.5px dashed var(--ink); background: transparent; padding: 11px 22px 9px; cursor: pointer;
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.2vw, 12px);
+    letter-spacing: .18em; color: var(--ink); text-align: left;
+  }
+  .stub .arw { font-size: 13px; line-height: 1; }
+  .stub .k { margin-left: auto; font-family: "Plex", ui-monospace, monospace; font-size: 8px; letter-spacing: .14em; opacity: .6; }
+  .stub:hover { background: var(--ink); color: var(--cream); }
+  .stub:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .kicker { font-size: clamp(8px, .95vw, 9px); letter-spacing: .24em; color: #6E6259; margin: 0 0 8px; }
+  .pitch { max-width: 46ch; line-height: 1.6; font-size: clamp(10px, 1.15vw, 11.5px); margin: 0 0 14px; }
+  .meta { font-size: clamp(8px, 1vw, 9.5px); letter-spacing: .14em; color: #6E6259; margin: 0 0 16px; }
+  .meta b { color: var(--ink); font-weight: 500; }
+  .btn {
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.05vw, 10px);
+    letter-spacing: .16em; padding: 7px 13px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--ink); color: var(--cream); }
+  .btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .btn:disabled { border-color: #C4B9A4; color: #A29684; cursor: not-allowed; }
+  .hint { color: #6E6259; font-size: clamp(8px, .95vw, 9px); letter-spacing: .12em; margin: 8px 0 0; }
+  .row { display: flex; align-items: flex-end; gap: 10px; padding: 12px 0; border-bottom: 1px solid #D8CFBC; }
+  .row:last-of-type { border-bottom: 0; }
+  .row > div:first-child { flex: none; }
+  .row .nm { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.15vw, 11.5px); letter-spacing: .1em; }
+  .row .ds { color: #5A5350; font-size: clamp(8px, 1vw, 9.5px); margin-top: 3px; }
+  .leader { flex: 1; border-bottom: 1px dotted #8E8270; margin-bottom: 4px; min-width: 16px; }
+  .row .price { font-size: clamp(9px, 1.05vw, 10px); letter-spacing: .1em; color: var(--ink); }
+  .row.owned .nm, .row.owned .ds, .row.owned .price { color: #A29684; }
+  .stamp {
+    font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 9px; letter-spacing: .2em;
+    color: #8E3B2C; border: 1.5px solid #8E3B2C; padding: 3px 8px; transform: rotate(-4deg);
+  }
+  .ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 26px; margin: 0; }
+  .ledger div { border-top: 1px solid var(--ink); padding: 7px 0 0; }
+  .ledger dt { font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .2em; color: #6E6259; }
+  .ledger dd { margin: 5px 0 0; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(13px, 1.8vw, 18px); letter-spacing: .04em; }
+  .foot {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 7px 22px 11px; border-top: 1px solid #D8CFBC;
+    color: #6E6259; font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .16em;
+  }
+  .shell-note { color: #8E3B2C; }
+  .record { border-left: 1px solid #D8CFBC; padding-left: 18px; }
+  .record-h { font-size: clamp(8px, .95vw, 9px); letter-spacing: .22em; color: #6E6259; margin: 0 0 8px; }
+  .bar { height: 7px; background: #D8CFBC; margin-top: 8px; }
+  .bar i { display: block; height: 7px; background: #8E3B2C; width: 0; }
+  .fitted-list { font-size: clamp(7.5px, .9vw, 8.5px); line-height: 1.7; letter-spacing: .1em; color: #5A5350; }
+  .remark {
+    color: #8E3B2C; font-size: clamp(7.5px, .9vw, 9px); letter-spacing: .13em; line-height: 1.65;
+    margin: 2px 9px 9px; padding: 5px 7px; border: 1px dashed #D8CFBC;
+    background: repeating-linear-gradient(to bottom, transparent 0 13px, #EDE6D6 13px 14px);
+  }
+  .remark::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
+  .spark-wrap { position: relative; }
+  .spark-max { position: absolute; top: -4px; right: 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .14em; color: #6E6259; }
+  .spark { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 50px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
+  .spark::before { content: ""; position: absolute; left: 0; right: 0; top: 0; border-top: 1px dashed #D8CFBC; }
+  .spark i { flex: 1 1 0; background: #C4B9A4; min-height: 2px; }
+  .spark i.empty { height: 100%; min-height: 0; background: transparent; border-left: 1px solid #D8CFBC; }
+  .spark i.top { background: #8E3B2C; }
+  #history { display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, auto); column-gap: 22px; }
+  #history > .hist-row:only-child { grid-column: 1 / -1; }
+  .hist-row { display: flex; align-items: baseline; gap: 8px; font-size: clamp(8.5px, 1vw, 9.5px); color: #5A5350; padding: 3px 0; border-bottom: 1px dotted #C4B9A4; letter-spacing: .08em; }
+  .hist-row b { margin-left: auto; color: var(--ink); font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; }
+  .hist-row span:nth-child(2) { min-width: 74px; }
+  @media (max-width: 900px) {
+    #history { grid-auto-flow: row; grid-template-rows: none; }
+    .spread { grid-template-columns: 1fr; gap: 14px; }
+    .ticket { order: -1; }
+    .elev svg { height: 178px; }
+    .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fld { padding: 2px 9px; }
+    .stub { padding: 11px 14px 9px; }
+  }
+  @media (max-width: 720px) {
+    #shell { position: fixed; inset: 0; padding: 6px; border: 0; }
+    .tabs { padding: 0 16px; gap: 2px; }
+    .tab { padding: 9px 8px 7px; }
+    .body { padding: 14px 16px 6px; }
+    .foot { padding: 8px 16px 18px; }
+    .rail { padding: 0 8px; }
+    .tab { padding: 8px 9px 7px; font-size: 8px; letter-spacing: .1em; }
+    .sheet-head { padding: 11px 14px 8px; }
+    .body { padding: 11px 14px 2px; }
+    .foot { padding: 7px 14px 10px; }
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none;
+    opacity: .055; mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
   .hidden { display: none !important; }
+  #turn { display: none; }
+  @media (max-width: 720px) and (orientation: portrait) {
+    #turn { display: flex; position: fixed; inset: 0; z-index: 40; flex-direction: column;
+            align-items: center; justify-content: center; gap: 18px; padding: 32px;
+            background: #101314; color: #EDE6D6; text-align: center; }
+    #turn .glyph { font-size: 46px; line-height: 1; color: #E3B23C; transform: rotate(90deg); }
+    #turn .t { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: 15px; letter-spacing: .14em; }
+    #turn .s { font-family: "Plex", ui-monospace, monospace; font-size: 11px; letter-spacing: .12em; color: #93A3A0; max-width: 30ch; line-height: 1.7; }
+  }
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="c" width="960" height="600" aria-label="Chaos Kiosk grey box"></canvas>
-  <div id="start">
-    <div>
-      <p class="kicker">UNIT 07 · DECK 4</p>
-      <h1>CHAOS KIOSK</h1>
-      <p>Gravity turns every twelve seconds. Drag stock into the machine, strap the rows you care about, and serve the queue. Mouse only. Press R to restart.</p>
-      <button id="go">START SHIFT</button>
+  <div id="turn" role="status">
+    <div class="glyph" aria-hidden="true">▭</div>
+    <div class="t">THIS CABINET IS LANDSCAPE</div>
+    <div class="s">Turn the phone sideways. The machine is 1.6 units wide and does not fold.</div>
+  </div>
+  <div id="shell" role="dialog" aria-label="Service mode">
+    <div class="rail" role="tablist" aria-label="Service mode">
+      <button class="tab" id="tab-play" role="tab" data-tab="play" aria-selected="true" aria-controls="pane-play">01 PLAY</button>
+      <button class="tab" id="tab-bench" role="tab" data-tab="bench" aria-selected="false" aria-controls="pane-bench">02 BENCH</button>
+      <button class="tab" id="tab-ledger" role="tab" data-tab="ledger" aria-selected="false" aria-controls="pane-ledger">03 LEDGER</button>
+      <button class="tab" id="tab-config" role="tab" data-tab="config" aria-selected="false" aria-controls="pane-config">04 CONFIG</button>
+    </div>
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="id">
+          <h1 class="doc-title">CHAOS KIOSK</h1>
+          <div class="doc-sub">UNIT 07 · SERVICE DOSSIER · WORK ORDER 4417-A</div>
+        </div>
+        <div class="wallet">SCRIP <b id="wallet">0</b></div>
+      </div>
+      <div class="body">
+        <section class="pane" id="pane-play" role="tabpanel" aria-labelledby="tab-play">
+          <div class="spread">
+            <div>
+              <figure class="elev">
+                <svg viewBox="0 0 320 300" role="img" aria-label="Front elevation of unit 07 with four numbered callouts">
+                  <g fill="none" stroke="currentColor" stroke-width="1.2">
+                    <rect x="62" y="16" width="152" height="256"/>
+                    <rect x="68" y="24" width="140" height="24"/>
+                    <path d="M68 32h140M68 40h140"/>
+                    <rect x="68" y="56" width="140" height="170"/>
+                    <path d="M72 112h132M72 166h132M72 220h132"/>
+                    <path d="M107 60v162M142 60v162M177 60v162" stroke-opacity=".4"/>
+                    <rect x="52" y="96" width="5" height="10"/><rect x="52" y="118" width="5" height="10"/><rect x="52" y="140" width="5" height="10"/>
+                    <path d="M57 101h5M57 123h5M57 145h5"/>
+                    <rect x="68" y="232" width="140" height="20"/>
+                    <rect x="176" y="29" width="14" height="3"/>
+                    <circle cx="196" cy="31" r="2.4"/>
+                    <path d="M70 272v7M206 272v7"/>
+                  </g>
+                  <g fill="none" stroke="#E3B23C" stroke-width="1">
+                    <path d="M45 34h17M45 122h7M241 150h-33M45 242h17"/>
+                    <circle cx="38" cy="34" r="7"/><circle cx="38" cy="122" r="7"/>
+                    <circle cx="248" cy="150" r="7"/><circle cx="38" cy="242" r="7"/>
+                  </g>
+                  <g fill="#E3B23C" font-family="Archivo, sans-serif" font-size="8" font-weight="700" text-anchor="middle">
+                    <text x="38" y="37">1</text><text x="38" y="125">2</text><text x="248" y="153">3</text><text x="38" y="245">4</text>
+                  </g>
+                  <g fill="none" stroke="currentColor" stroke-width=".8" stroke-opacity=".65">
+                    <path d="M214 16h68M214 272h68" stroke-dasharray="2 2" stroke-opacity=".35"/>
+                    <path d="M282 16v256M278 16h8M278 272h8"/>
+                  </g>
+                  <text transform="rotate(-90 290 144)" x="290" y="144" font-family="Plex, monospace" font-size="6.5" fill="#6E6259">1.6 m</text>
+                  <g fill="none" stroke="currentColor" stroke-width="1">
+                    <path d="M62 291h40M62 287v8M102 287v8"/>
+                  </g>
+                  <text x="108" y="294" font-family="Plex, monospace" font-size="6" fill="#6E6259">1 m</text>
+                </svg>
+                <figcaption><span>FIG. 1 — FRONT ELEVATION</span><span>SCALE 1:12</span></figcaption>
+              </figure>
+              <ol class="callouts">
+                <li><b>1</b><span><em>SHUTTER.</em> Drag stock from the tray onto a customer to serve.</span></li>
+                <li><b>2</b><span><em>LATCHES.</em> Press 1, 2, 3 to strap a row. A strapped row cannot fall.</span></li>
+                <li><b>3</b><span><em>GLASS.</em> Click a falling product before it lands. Each crack is a strike.</span></li>
+                <li><b>4</b><span><em>SERVICE TRAY.</em> The queue. They leave if you make them wait.</span></li>
+              </ol>
+              <p class="keys">KEYS — 1 2 3 LATCH · R RESTART · ESC LEAVE THE REPORT</p>
+            </div>
+            <div class="ticket">
+              <div class="ticket-h"><span>JOB TICKET</span><span>4417-A</span></div>
+              <div class="fld"><span>ATTENDANT</span><span class="dots"></span><b>YOU</b></div>
+              <div class="tgt stats">
+                <div><b>BEST</b><span><span id="best">0</span> / 9</span></div>
+                <div><b>RUNS</b><span id="runs">0</span></div>
+                <div><b>FITTINGS</b><span id="fitted">0</span></div>
+              </div>
+              <div class="ticket-sec" id="tgtHead">TARGET · SHIFT 01</div>
+              <div class="tgt">
+                <div><b>1 ★</b><span id="t1">—</span></div>
+                <div><b>2 ★</b><span id="t2">—</span></div>
+                <div><b>3 ★</b><span id="t3">—</span></div>
+              </div>
+              <div class="ticket-sec">SHIFT RECORD</div>
+              <div class="fld"><span>01</span><span class="dots"></span><b class="stars" id="rec1"></b></div>
+              <div class="fld"><span>02</span><span class="dots"></span><b class="stars" id="rec2"></b></div>
+              <div class="fld"><span>03</span><span class="dots"></span><b class="stars" id="rec3"></b></div>
+              <div class="ticket-sec">PARTS ON ORDER</div>
+              <div class="fld"><span id="nextName">—</span><span class="dots"></span><b id="nextPrice"></b></div>
+              <div class="bar"><i id="nextBar"></i></div>
+              <div class="ticket-sec sec-detail">FITTED</div>
+              <div class="fitted-list sec-detail" id="fittedList">NONE YET</div>
+              <div class="ticket-sec sec-detail" data-last>LAST RUN</div>
+              <div class="fld sec-detail" data-last><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
+              <div class="fld sec-detail" data-last><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
+              <div class="ticket-sec">REMARKS</div>
+              <p class="remark" id="shellVoice"></p>
+            </div>
+          </div>
+        </section>
+
+        <section class="pane" id="pane-bench" role="tabpanel" aria-labelledby="tab-bench" hidden>
+          <p class="kicker">PARTS &amp; FITTINGS · PERMANENT</p>
+          <p class="pitch">Every run pays scrip. Spend it here before the next one — a fitting stays fitted.</p>
+          <div id="benchList"></div>
+        </section>
+
+        <section class="pane" id="pane-ledger" role="tabpanel" aria-labelledby="tab-ledger" hidden>
+          <p class="kicker">SHIFT LEDGER · UNIT 07</p>
+          <dl class="ledger" id="ledger"></dl>
+          <div class="record-h" style="margin-top:24px">LAST RUNS · SCRIP BANKED</div>
+          <div class="spark-wrap">
+            <span class="spark-max" id="sparkMax">—</span>
+            <div class="spark" id="spark" aria-hidden="true"></div>
+          </div>
+          <p class="spark-cap">SCRIP PER RUN · NEWEST LEFT · LAST 12</p>
+          <div id="history"></div>
+          <p class="hint" id="ledgerVerdict"></p>
+          <p class="hint" id="calib"></p>
+          <p class="hint" id="ledgerNote"></p>
+        </section>
+
+        <section class="pane" id="pane-config" role="tabpanel" aria-labelledby="tab-config" hidden>
+          <p class="kicker">CONFIGURATION · OPERATOR</p>
+          <div class="row"><div><div class="nm">SOUND</div><div class="ds">Synthesised live — hum, clamps, motif.</div></div><div class="leader"></div><button class="btn" id="cfgSound">ON</button></div>
+          <div class="row"><div><div class="nm">MOTION</div><div class="ds">Shake, hit-stop and the typing log.</div></div><div class="leader"></div><button class="btn" id="cfgMotion">FULL</button></div>
+          <div class="row"><div><div class="nm">SAVE</div><div class="ds" id="cfgSaveDesc">Scrip and fittings are stored in this browser.</div></div><div class="leader"></div><button class="btn" id="cfgReset">RESET</button></div>
+          <div class="row"><div><div class="nm">SESSION LOG</div><div class="ds">Export this browser session's events as CSV.</div></div><div class="leader"></div><button class="btn" id="cfgExport">EXPORT</button></div>
+          <p class="hint">AI DISCLOSURE: CODE, COPY AND ART DIRECTION WERE BUILT WITH AI MODELS. AUDIO IS SYNTHESISED AT RUNTIME; NO TRACKS OR SAMPLES SHIP.</p>
+          <p class="hint">BUILD 1.2.0 · ONE HTML FILE · NO EXTERNAL REQUESTS · TYPEFACES ARCHIVO AND IBM PLEX MONO, SIL OFL 1.1</p>
+        </section>
+      </div>
+      <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK OR ENTER</span></button>
+      <div class="foot">
+        <span id="shellNote" class="shell-note" role="status" aria-live="polite"></span>
+        <span id="saveState">SAVE OK</span>
+      </div>
     </div>
   </div>
 </div>
@@ -65,29 +368,38 @@
   const W = 960, H = 600;
   const canvas = document.getElementById("c");
   const ctx = canvas.getContext("2d");
-  const startCard = document.getElementById("start");
-  const goBtn = document.getElementById("go");
+  const shellEl = document.getElementById("shell");
+  const walletEl = document.getElementById("wallet");
+  const noteEl = document.getElementById("shellNote");
+  const saveStateEl = document.getElementById("saveState");
+  const startRunBtn = document.getElementById("startRun");
+  const benchListEl = document.getElementById("benchList");
+  const ledgerEl = document.getElementById("ledger");
+  const ledgerNoteEl = document.getElementById("ledgerNote");
   const qp = new URLSearchParams(location.search);
   const blind = qp.get("blind") === "1";
   const participant = (qp.get("p") || "anon").slice(0, 12);
   const flipEvery = Math.min(20, Math.max(6, Number(qp.get("flip")) || 12));
   const maxStraps = Math.min(3, Math.max(1, Number(qp.get("straps")) || 2));
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const MACHINE = { x: 40, y: 90, w: 620, h: 470 };
-  const SHELF_Y = [190, 310, 430];
+  const SHELF_Y = [222, 336, 450];
   const SLOT_W = 120, SLOT_H = 78;
-  const COL_X = c => 70 + c * 140;
+  const COL_X = c => 88 + c * 134;
   const CYCLE = ["down", "left", "down", "right"];
   let SHIFT_LEN = 45, FLIP_EVERY = flipEvery;
-  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 4;
+  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 6;
+  const CATCH_BASE = 6, OVERDRIVE_AT = 0.68;
+  const catchCost = t => CATCH_BASE + TYPES[t].value * 3;
   const flipOverride = qp.has("flip");
+  const lenOverride = qp.has("len") ? Math.max(4, Number(qp.get("len")) || 0) : 0;
   const startAt = Math.min(2, Math.max(0, Number(qp.get("shift")) || 0));
 
   const SHIFTS = [
-    { n: 1, len: 45, flip: 12, win: 14, two: 30, three: 42 },
-    { n: 2, len: 50, flip: 12, win: 12, two: 28, three: 40 },
-    { n: 3, len: 55, flip: 11, win: 16, two: 32, three: 46 }
+    { n: 1, len: 45, flip: 11, spawn: 6.5, pat: 14, restock: 3, win: 40, two: 72, three: 100 },
+    { n: 2, len: 50, flip: 10, spawn: 5.5, pat: 13, restock: 2, win: 46, two: 70, three: 92 },
+    { n: 3, len: 55, flip: 9,  spawn: 5,   pat: 12, restock: 1, win: 50, two: 74, three: 96 }
   ];
   const UPGRADES = {
     cap:    { name: "HEAVIER CLAMPS",   desc: "+30 clamp charge" },
@@ -96,6 +408,36 @@
     glass:  { name: "REINFORCED GLASS", desc: "ignore the first crack" },
     combo:  { name: "COMBO RELAY",      desc: "combo window +1.5 s" }
   };
+
+  const LINES = {
+    shift1:    "SHIFT LOGGED. STOCK IS YOUR PROBLEM.",
+    tut1:      "DRAG A PRODUCT ONTO A CUSTOMER. THE CARD SAYS WHAT THEY WANT.",
+    tut2:      "PRESS 1, 2 OR 3 TO STRAP A ROW. A STRAPPED ROW CANNOT FALL.",
+    tut3:      "IF SOMETHING FALLS, CLICK IT BEFORE IT HITS THE GLASS.",
+    shift2:    "SECOND SHIFT. NOBODY APPLAUDED.",
+    shift3:    "FINAL SHIFT. THE WALLET IS WATCHING.",
+    catch:     ["CAUGHT IT. I SAW EVERYTHING.", "NICE HANDS. THE GLASS AGREES.",
+                "SAVED. THE SLOT OWES YOU."],
+    catchFail: "TOO SLOW. IT IS ON THE FLOOR.",
+    crack:     ["GLASS IS A CONSUMABLE. NOTED.", "THAT IS A CRACK. COSMETIC, IT SAYS.",
+                "ANOTHER WINDOW. WONDERFUL."],
+    crack2:    "SECOND CRACK. THE WALLET IS UNHAPPY.",
+    walkout:   ["THEY LEFT. I WILL REMEMBER THEM.", "CUSTOMER GONE. LOGGED AS WEATHER."],
+    star:      "STAR LOGGED. THE WALLET NOTICED.",
+    combo3:    "THREE IN A ROW. SHOWING OFF.",
+    combo5:    "FIVE. I WILL ALLOW IT.",
+    overdrive: "THERMAL LIMIT. EVERYTHING FASTER.",
+    dry:       "CLAMP IS DRY. GOOD LUCK.",
+    held:      "GLASS HELD. ONCE.",
+    strap:     "STRAPPED. HOPE IT HOLDS.",
+    ten:       "TEN SECONDS. MAKE IT COUNT.",
+    fast:      ["QUICK. THEY LIKED THAT.", "FAST SALE. RECORDED."],
+    slow:      "SLOW. THEY NOTICED.",
+    end3:      "SHIFT CLOSED. THE MACHINE APPROVES.",
+    end2:      "SHIFT CLOSED. ADEQUATE.",
+    end1:      "SHIFT CLOSED. THE MACHINE DOES NOT."
+  };
+  const VOICE_PRIORITY = { overdrive: 3, crack2: 2, catchFail: 2, ten: 2 };
 
   const TYPES = {
     cola:  { label: "COLA",  color: "#B4553F", ink: "#2A1512", value: 3, mass: "light",  slide: 0.45, shape: "can" },
@@ -109,7 +451,7 @@
 
   function fresh() {
     return {
-      items: [], customers: [], particles: [],
+      items: [], customers: [], particles: [], floats: [],
       coins: 0, served: 0, strikes: 0,
       t: 0, running: false, over: false,
       gravity: "down", next: "left", flipIdx: 0, timeToFlip: FIRST_FLIP,
@@ -118,8 +460,13 @@
       cap: R.CAP, refill: R.REFILL, maxStraps, glassUp: false, glass: 0, comboWindow: COMBO_WINDOW,
       charge: R.CAP, chargeDelay: 0, chargeLock: 0,
       cracked: [0, 1, 2].map(() => [false, false, false, false]),
+      run: { coins: 0, serves: 0, catches: 0, walkouts: 0 }, earned: 0, credited: false,
       combo: { count: 0, window: 0 }, maxCombo: 0, comboPop: 0, flipWalkout: false,
+      overdrive: false, caught: 0, spawnEvery: 6.5, patience: 14, restock: 2, cursor: "",
+      voice: { key: "", text: "", shown: 0, hold: 0, queue: [], pick: 0, cool: 0 },
+      face: 0,
       shake: 0, spawnIn: 2, events: [], frameMs: 0, last: 0, acc: 0, started: false,
+      starPop: 0, chainPop: 0, servedOnce: false,
       participant, session: new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")
     };
   }
@@ -157,7 +504,7 @@
 
   let muted = qp.get("mute") === "1";
   let master = null, masterGain = null, analyser = null, humGain = null, humDucked = false;
-  const HUM_LEVEL = 0.013;
+  const HUM_LEVEL = 0.0055;
 
   function audioGraph() {
     if (!audio) return null;
@@ -165,7 +512,7 @@
       master = audio.createDynamicsCompressor();
       master.threshold.value = -18; master.knee.value = 12; master.ratio.value = 6;
       master.attack.value = 0.004; master.release.value = 0.2;
-      masterGain = audio.createGain(); masterGain.gain.value = 3.5;
+      masterGain = audio.createGain(); masterGain.gain.value = 8;
       master.connect(masterGain); masterGain.connect(audio.destination);
       analyser = audio.createAnalyser(); analyser.fftSize = 2048;
       masterGain.connect(analyser);
@@ -189,6 +536,19 @@
   function setHum(level) {
     if (!audio || !humGain) return;
     humGain.gain.setTargetAtTime(muted ? 0 : level, audio.currentTime, 0.12);
+  }
+
+  function audioLevel() {
+    if (!analyser) return null;
+    const buf = new Float32Array(analyser.fftSize);
+    analyser.getFloatTimeDomainData(buf);
+    let peak = 0, sum = 0;
+    for (let i = 0; i < buf.length; i++) {
+      const v = Math.abs(buf[i]);
+      if (v > peak) peak = v;
+      sum += buf[i] * buf[i];
+    }
+    return { peak: +peak.toFixed(3), rms: +Math.sqrt(sum / buf.length).toFixed(4) };
   }
 
   function ensureAudio() {
@@ -235,15 +595,81 @@
     } catch (_) {}
   }
 
+  // The logical space stays 960x600; the backing store follows the display, so a
+  // 1440-wide window or a HiDPI screen gets a crisp frame instead of an upscaled
+  // 960px one. CSS pins the aspect ratio, so one factor covers both axes.
+  function fitCanvas() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w; canvas.height = h;
+    ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
+  }
+
   function boot() {
+    fitCanvas();
     G = fresh();
+    applyBench(G);
     startShift(startAt);
+  }
+
+  function say(key, opts) {
+    const v = G.voice;
+    if (!v) return;
+    let text = LINES[key];
+    if (!text) return;
+    if (Array.isArray(text)) { text = text[v.pick % text.length]; v.pick++; }
+    const pri = (opts && opts.priority) || VOICE_PRIORITY[key] || 0;
+    const busy = v.text && (v.shown < v.text.length || v.hold > 0);
+    if (busy && !pri) {
+      if (v.queue.length < 2 && !v.queue.some(q => q.key === key)) v.queue.push({ key, text, pri });
+      return;
+    }
+    if (busy && pri) {
+      const curPri = VOICE_PRIORITY[v.key] || 0;
+      if (pri <= curPri) { v.queue.push({ key, text, pri }); return; }
+    }
+    if (v.cool > 0 && !pri) { v.queue.push({ key, text, pri }); return; }
+    v.key = key; v.text = text; v.shown = 0; v.hold = 0; v.cool = 1.4;
+    if (reduceMotion) v.shown = text.length;
+  }
+
+  function voiceTick(dt) {
+    const v = G.voice;
+    if (!v) return;
+    v.cool = Math.max(0, v.cool - dt);
+    if (!v.text) {
+      if (v.queue.length) { const q = v.queue.shift(); v.key = q.key; v.text = q.text; v.shown = 0; v.hold = 0; }
+      return;
+    }
+    if (v.shown < v.text.length) {
+      const before = Math.floor(v.shown);
+      v.shown = Math.min(v.text.length, v.shown + dt * 46);
+      if (Math.floor(v.shown) !== before && Math.floor(v.shown) % 3 === 0) {
+        beep(320 + (v.key.length % 5) * 26, 0.012, "square", 0.006);
+      }
+    } else {
+      v.hold += dt;
+      if (v.hold > 2.4) {
+        v.text = ""; v.shown = 0; v.hold = 0;
+        if (v.queue.length) { const q = v.queue.shift(); v.key = q.key; v.text = q.text; }
+      }
+    }
+  }
+
+  // four notes per flip; the same figure drops a fifth when the machine overheats
+  function motif(base) {
+    [0, 7, 3, 10].forEach((semi, i) => {
+      setTimeout(() => beep(base * Math.pow(2, semi / 12), 0.07, "triangle", 0.022), i * 70);
+    });
   }
 
   function startShift(i) {
     const sh = SHIFTS[i];
     G.shift = i;
-    SHIFT_LEN = sh.len;
+    SHIFT_LEN = lenOverride || sh.len;
     FLIP_EVERY = flipOverride ? flipEvery : sh.flip;
     G.items = []; G.customers = []; G.particles = [];
     G.drag = null;
@@ -256,6 +682,9 @@
     G.combo = { count: 0, window: 0 }; G.maxCombo = 0; G.comboPop = 0;
     G.flipWalkout = false; G.warned = false; G.shake = 0; G.hitStop = 0;
     G.spawnIn = 2; G.glass = G.glassUp ? 1 : 0;
+    G.overdrive = false; G.caught = 0; G.hintCatch = i === 0;
+    G.tut = (i === 0 && SAVE.runs === 0) ? [1.2, 6.5, 12.5] : null;
+    G.spawnEvery = sh.spawn; G.patience = sh.pat; G.restock = sh.restock;
 
     const types = Object.keys(TYPES);
     const bag = [];
@@ -274,14 +703,23 @@
     G.started = true;
     G.last = performance.now();
     log("shift_start", { shift: i + 1, len: SHIFT_LEN, flip: FLIP_EVERY });
+    G.tenSaid = false;
+    G.voice.text = ""; G.voice.shown = 0; G.voice.hold = 0; G.voice.queue.length = 0;
+    say("shift" + (i + 1));
   }
 
   function spawnCustomer(type) {
     if (G.customers.length >= 3) return;
     const pool = Object.keys(TYPES);
+    if (!type) {
+      const have = pool.filter(t => G.items.some(i => i.type === t && i.state === "slot"));
+      type = have.length && Math.random() < 0.72
+        ? have[(Math.random() * have.length) | 0]
+        : pool[(Math.random() * pool.length) | 0];
+    }
     G.customers.push({
       id: ++uid, type: type || pool[(Math.random() * pool.length) | 0],
-      patience: 14, max: 14, state: "waiting", flash: 0
+      patience: G.patience, max: G.patience, state: "waiting", flash: 0
     });
   }
 
@@ -294,9 +732,9 @@
     G.flipWalkout = false;
     log("flip", { gravity: G.gravity });
     noise(0.22, 0.05, 700, 0.6);
-    beep(G.gravity === "down" ? 200 : 120, 0.16, "sine", 0.035, 90);
+    motif(G.overdrive ? 147 : 196);
 
-    if (G.gravity === "down") { restock(2); return; }
+    if (G.gravity === "down") { restock(G.restock); return; }
 
     const armed = R.armClamps(G.charge, G.strapped, R.CLAMP_COST);
     G.charge = armed.charge;
@@ -345,36 +783,83 @@
 
   function fallItem(it, dir, shelf, slot) {
     it.state = "falling"; it.s = -1; it.c = -1;
-    it.vx = dir * 240; it.vy = 30;
-    if (shelf != null && shelf >= 0 && !G.cracked[shelf][slot]) {
-      if (G.glass > 0) {
-        G.glass--;
-        log("glass_saved", { shelf, slot });
-      } else {
-        G.cracked[shelf][slot] = true;
-        log("crack", { shelf, slot });
-        noise(0.18, 0.07, 2600, 1.2);
-        beep(1500, 0.06, "sine", 0.03, 900);
-        G.hitStop = reduceMotion ? 0 : 0.04;
-        const bx = it.x, by = it.y;
-        for (let k = 0; k < (reduceMotion ? 2 : 8); k++) {
-          G.particles.push({ x: bx + (Math.random() - 0.5) * it.w, y: by + (Math.random() - 0.5) * it.h,
-            vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 240,
-            life: 0.5 + Math.random() * 0.3, color: k % 3 === 0 ? "#EDE6D6" : TYPES[it.type].color });
-        }
-        const hit = G.flipWalkout ? -1 : G.customers.findIndex(c => c.type === it.type);
-        if (hit >= 0) {
-          G.flipWalkout = true;
-          G.customers[hit].state = "walkout";
-          G.strikes++;
-          resetCombo();
-          log("crack_walkout", { type: it.type });
-          beep(300, 0.32, "sawtooth", 0.045, 110);
-        }
-      }
-    }
+    it.vx = dir * 150; it.vy = 40;
+    it.crackShelf = shelf; it.crackSlot = slot;
     log("lost_item", { type: it.type });
     beep(110, 0.12, "square", 0.04);
+  }
+
+  function applyCrack(it) {
+    const shelf = it.crackShelf, slot = it.crackSlot;
+    it.crackShelf = null; it.crackSlot = null;
+    if (shelf == null || shelf < 0 || G.cracked[shelf][slot]) return;
+    if (G.glass > 0) { G.glass--; log("glass_saved", { shelf, slot }); say("held"); return; }
+    G.cracked[shelf][slot] = true;
+    G.face = -1;
+    log("crack", { shelf, slot });
+    say(G.strikes >= 1 ? "crack2" : "crack");
+    noise(0.18, 0.07, 2600, 1.2);
+    beep(1500, 0.06, "sine", 0.03, 900);
+    G.hitStop = reduceMotion ? 0 : 0.04;
+    G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.1);
+    const bx = it.x, by = it.y;
+    for (let k = 0; k < (reduceMotion ? 2 : 8); k++) {
+      G.particles.push({ x: bx + (Math.random() - 0.5) * it.w, y: by + (Math.random() - 0.5) * it.h,
+        vx: (Math.random() - 0.5) * 300, vy: -Math.random() * 240,
+        life: 0.5 + Math.random() * 0.3, color: k % 3 === 0 ? "#EDE6D6" : TYPES[it.type].color });
+    }
+    const hit = G.flipWalkout ? -1 : G.customers.findIndex(c => c.type === it.type);
+    if (hit >= 0) {
+      G.flipWalkout = true;
+      G.customers[hit].state = "walkout";
+      G.strikes++;
+      resetCombo();
+      log("crack_walkout", { type: it.type });
+      beep(300, 0.32, "sawtooth", 0.045, 110);
+    }
+  }
+
+  function freeSpotNear(shelf) {
+    for (const s of [shelf, shelf - 1, shelf + 1]) {
+      if (s < 0 || s > 2) continue;
+      for (let c = 0; c < 4; c++) if (!G.cracked[s][c] && !itemAt(s, c)) return { s, c };
+    }
+    return null;
+  }
+
+  // A falling product can be caught before it reaches the glass: it costs clamp
+  // charge and lands in the nearest free slot, so the slot survives too.
+  function tryCatch(p) {
+    let best = null, bestD = Infinity;
+    for (const it of G.items) {
+      if (it.state !== "falling" || it.alpha < 0.25) continue;
+      const dx = Math.abs(p.x - it.x), dy = Math.abs(p.y - it.y);
+      if (dx > it.w * 0.8 || dy > it.h * 0.8) continue;
+      if (dx + dy < bestD) { bestD = dx + dy; best = it; }
+    }
+    if (!best) return false;
+    const spot = freeSpotNear(best.crackShelf == null ? 1 : best.crackShelf);
+    const cost = catchCost(best.type);
+    if (!spot || G.charge < cost) {
+      beep(120, 0.07, "square", 0.03);
+      log("catch_refused", { why: spot ? "charge" : "no_room" });
+      say("catchFail");
+      return false;
+    }
+    G.charge = Math.max(0, G.charge - cost);
+    G.chargeDelay = 0.4;
+    const q = slotCenter(spot.s, spot.c, best.type);
+    best.state = "slot"; best.s = spot.s; best.c = spot.c;
+    best.x = q.x; best.y = q.y; best.homeX = q.x; best.homeY = q.y;
+    best.vx = 0; best.vy = 0; best.alpha = 1; best.pop = 1; best.slideT = 0;
+    best.crackShelf = null; best.crackSlot = null;
+    G.caught++;
+    G.face = 1;
+    burst(q.x, q.y, TYPES[best.type].color);
+    say("catch");
+    beep(1180, 0.08, "triangle", 0.05, 1560);
+    log("catch", { type: best.type, shelf: spot.s, cost });
+    return true;
   }
 
   function toggleStrap(s) {
@@ -391,6 +876,7 @@
       log("strap_refused", { shelf: s, why: G.charge < R.MIN_ENGAGE ? "charge" : "limit" });
       return;
     }
+    if (!G.events.some(e => e.kind === "strap")) say("strap");
     G.strapped[s] = true;
     beep(520, 0.06, "square", 0.04);
     log("strap", { shelf: s, first: !G.events.some(e => e.kind === "strap") });
@@ -399,17 +885,33 @@
   function serve(item, cust) {
     if (item.type === cust.type) {
       const mult = R.comboMultiplier(G.combo.count);
-      const pay = R.payout(TYPES[item.type].value, cust.patience / cust.max, mult);
+      const base = R.payout(TYPES[item.type].value, cust.patience / cust.max, mult);
+      const pay = SAVE.owned.includes("pay") ? Math.round(base * 1.2) : base;
       G.coins += pay;
       G.served++;
       G.combo = R.comboStep(G.combo, 0, true, false, G.comboWindow);
       G.maxCombo = Math.max(G.maxCombo, G.combo.count);
       G.comboPop = 0.25;
+      G.servedOnce = true;
+      const idx = G.customers.indexOf(cust);
+      G.floats.push({ x: 812, y: 176 + Math.max(0, idx) * 122, text: "+$" + pay, life: 1 });
+      const cfg = SHIFTS[G.shift];
+      if (R.starsFor(G.coins, G.strikes, cfg) > R.starsFor(G.coins - pay, G.strikes, cfg)) {
+        G.starPop = 1.3;
+        beep(1180, 0.1, "triangle", 0.05);
+        setTimeout(() => beep(1560, 0.16, "triangle", 0.04), 90);
+        say("star");
+      }
+      if (G.combo.count === 3 || G.combo.count === 5) G.chainPop = 1;
       log("serve", { type: item.type, coins: G.coins, mult, pay });
+      if (G.combo.count >= 5) say("combo5");
+      else if (G.combo.count >= 3) say("combo3");
+      else if (Math.random() < 0.45) say(cust.patience / cust.max > 0.65 ? "fast" : "slow");
       beep(880 + Math.min(4, G.combo.count) * 60, 0.07, "triangle", 0.05);
       setTimeout(() => beep(1320 + Math.min(4, G.combo.count) * 60, 0.09, "triangle", 0.035), 55);
       G.customers = G.customers.filter(c => c !== cust);
       G.items = G.items.filter(i => i !== item);
+      if (G.customers.length < 3) G.spawnIn = Math.min(G.spawnIn, 1.4);
       return true;
     }
     cust.patience = Math.max(0, cust.patience - 3);
@@ -451,8 +953,13 @@
     if (!G) return;
     if (G.title) { ensureAudio(); startGame(); return; }
     if (G.over) {
-      if (G.pick) {
-        const p = toLogical(e);
+      const p = toScreen(e);
+      if (!G.pick) {
+        const r = serviceBtnRect();
+        if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { openShell("play"); return; }
+        return;
+      }
+      {
         for (let i = 0; i < G.pick.length; i++) {
           const r = cardRect(i);
           if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) {
@@ -466,6 +973,7 @@
     if (!G.running) return;
     ensureAudio();
     const p = toLogical(e);
+    if (tryCatch(p)) return;
     for (let s = 0; s < 3; s++) {
       const r = latchRect(s);
       if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) { toggleStrap(s); return; }
@@ -485,13 +993,16 @@
   }
   function pointerMove(e) {
     if (!G) return;
+    const at = toScreen(e);
+    mx = at.x; my = at.y;
     const p = toLogical(e);
     if (G.over) {
+      const sp = toScreen(e);
       let hot = -1;
       if (G.pick) {
         for (let i = 0; i < G.pick.length; i++) {
           const r = cardRect(i);
-          if (p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) hot = i;
+          if (sp.x >= r.x && sp.x <= r.x + r.w && sp.y >= r.y && sp.y <= r.y + r.h) hot = i;
         }
       }
       G.hover = hot;
@@ -519,19 +1030,41 @@
     dropAt(toLogical(e), it);
     if (it.state === "drag") { it.state = "slot"; it.x = it.homeX; it.y = it.homeY; }
   }
-  function toLogical(e) {
+  function toScreen(e) {
     const r = canvas.getBoundingClientRect();
     return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
   }
+  function toLogical(e) { return toWorldPt(toScreen(e).x, toScreen(e).y); }
 
   function update(dt) {
     G.frameMs = G.frameMs * 0.9 + dt * 1000 * 0.1;
     if (!G.started || G.over) return;
     if (G.hitStop > 0) { G.hitStop = Math.max(0, G.hitStop - dt); return; }
     G.t += dt;
+    if (G.starPop > 0) G.starPop = Math.max(0, G.starPop - dt);
+    if (G.chainPop > 0) G.chainPop = Math.max(0, G.chainPop - dt * 0.8);
+    for (const f of G.floats) f.life -= dt * 0.9;
+    G.floats = G.floats.filter(f => f.life > 0);
     if (G.t >= SHIFT_LEN) { endShift(); return; }
+    if (!G.overdrive && G.t >= SHIFT_LEN * OVERDRIVE_AT) {
+      G.overdrive = true;
+      FLIP_EVERY = Math.max(5.5, FLIP_EVERY * 0.7);
+      G.timeToFlip = Math.min(G.timeToFlip, FLIP_EVERY);
+      G.spawnIn = Math.min(G.spawnIn, 1.2);
+      log("overdrive", { flip: FLIP_EVERY });
+      say("overdrive");
+      beep(66, 0.5, "sawtooth", 0.05, 52);
+      noise(0.3, 0.03, 300, 0.8);
+      G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.1);
+    }
+    if (G.tut && G.tut.length && G.t >= G.tut[0]) {
+      const n = 3 - G.tut.length + 1;
+      G.tut.shift();
+      say("tut" + n);
+    }
     G.timeToFlip -= dt;
     if (G.timeToFlip <= 0) doFlip();
+    if (!G.tenSaid && SHIFT_LEN - G.t <= 10) { G.tenSaid = true; say("ten"); }
     if (G.timeToFlip <= WARN && !G.warned) {
       G.warned = true; log("warn");
       humDucked = true; setHum(HUM_LEVEL * 0.3);
@@ -548,6 +1081,7 @@
       G.strapped = [false, false, false];
       G.shake = Math.max(G.shake, reduceMotion ? 0 : 0.08);
       log("charge_empty");
+      say("dry");
       beep(90, 0.3, "sawtooth", 0.06);
     }
     G.combo = R.comboStep(G.combo, dt, false, false, G.comboWindow);
@@ -568,10 +1102,11 @@
           it.homeX = it.toX;
         }
       } else if (it.state === "falling") {
-        it.vx *= 0.98;
-        it.vy += 1500 * dt;
+        it.vx *= 0.99;
+        it.vy += 1300 * dt;
         it.x += it.vx * dt; it.y += it.vy * dt;
-        it.alpha -= dt * 1.6;
+        if (it.crackShelf != null && (it.x < MACHINE.x + 10 || it.x > MACHINE.x + MACHINE.w - 10)) applyCrack(it);
+        it.alpha -= dt * 1.5;
         if (it.alpha <= 0 || it.y > H + 80) {
           if (it.y < MACHINE.y + MACHINE.h + 20) burst(it.x, it.y, TYPES[it.type].color);
           it.dead = true;
@@ -587,7 +1122,7 @@
       c.patience -= dt * (atRisk ? 1.8 : 1);
       c.flash = Math.max(0, c.flash - dt);
       if (c.patience <= 0) {
-        c.state = "walkout"; log("walkout", { type: c.type }); G.strikes++;
+        c.state = "walkout"; log("walkout", { type: c.type }); G.strikes++; say("walkout");
         resetCombo(); beep(90, 0.25, "sawtooth", 0.05);
       }
     }
@@ -595,9 +1130,13 @@
     if (G.strikes >= 3) { endShift(); return; }
 
     G.spawnIn -= dt;
-    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = 6; }
+    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = G.spawnEvery; }
 
+    voiceTick(dt);
+    G.face *= Math.max(0, 1 - dt * 5);
     G.shake = Math.max(0, G.shake - dt);
+    const want = G.items.some(i => i.state === "falling" && i.alpha > 0.25) ? "crosshair" : "";
+    if (want !== G.cursor) { G.cursor = want; canvas.style.cursor = want; }
     for (const p of G.particles) { p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 900 * dt; }
     G.particles = G.particles.filter(p => p.life > 0);
   }
@@ -615,7 +1154,21 @@
     const stars = R.starsFor(G.coins, G.strikes, sh);
     G.stars[G.shift] = Math.max(G.stars[G.shift] || 0, stars);
     log("shift_end", { coins: G.coins, served: G.served, strikes: G.strikes, stars });
+    G.run.coins += G.coins;
+    G.run.serves += G.served;
+    G.run.catches += G.caught;
+    G.run.walkouts += G.strikes;
+    if (G.shift >= SHIFTS.length - 1 && !G.credited) {
+      G.credited = true;
+      G.earned = G.run.coins;
+      const before = (SAVE.best || []).reduce((a, b) => a + b, 0);
+      SAVE = R.earn(SAVE, G.run.coins, { serves: G.run.serves, catches: G.run.catches,
+                                         walkouts: G.run.walkouts, best: G.stars });
+      G.newBest = (SAVE.best || []).reduce((a, b) => a + b, 0) > before;
+      persist();
+    }
     beep(240, 0.4, "triangle", 0.05);
+    say(stars >= 3 ? "end3" : stars === 2 ? "end2" : "end1");
     G.pick = G.shift < SHIFTS.length - 1 ? pickTwoUpgrades() : null;
   }
 
@@ -717,93 +1270,260 @@
     }
   }
 
+  const CAMZ = 900, FOV = 850, VPX = 480, VPY = 52;
+  const S0 = FOV / CAMZ;
+  const MZ0 = -72, MZ1 = 58;
+  let camX = VPX, camY = VPY, camTX = VPX, camTY = VPY, mx = 480, my = 300;
+
+  function P(x, y, z) {
+    const s = FOV / (CAMZ - z);
+    return { x: camX + (x - camX) * s, y: camY + (y - camY) * s, s: s };
+  }
+  function toWorldPt(sx, sy) {
+    return { x: camX + (sx - camX) / S0, y: camY + (sy - camY) / S0 };
+  }
+  // The aim drifts a few pixels with the pointer and breathes on its own. Under
+  // an aim change near objects barely move, so the cabinet holds still while the
+  // room slides behind it: motion without touching the input mapping.
+  function stepCamera() {
+    camTX = VPX + (mx - 480) * 0.010 + (reduceMotion ? 0 : Math.sin(G.t * 0.33) * 1.6);
+    camTY = VPY + (my - 300) * 0.006 + (reduceMotion ? 0 : Math.cos(G.t * 0.27) * 1.0);
+    camX += (camTX - camX) * 0.06;
+    camY += (camTY - camY) * 0.06;
+  }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
+    else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
+    return "rgb(" + (r | 0) + "," + (g | 0) + "," + (b | 0) + ")";
+  }
+  function poly(pts, fill, stroke) {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+  function box3(x0, y0, z0, x1, y1, z1, base) {
+    poly([P(x0, y0, z0), P(x1, y0, z0), P(x1, y0, z1), P(x0, y0, z1)], shade(base, 0.20));
+    if (x1 <= VPX) poly([P(x1, y0, z1), P(x1, y0, z0), P(x1, y1, z0), P(x1, y1, z1)], shade(base, -0.32));
+    else if (x0 >= VPX) poly([P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0)], shade(base, -0.32));
+    poly([P(x0, y0, z1), P(x1, y0, z1), P(x1, y1, z1), P(x0, y1, z1)], base);
+    const a = P(x0, y0, z1), b = P(x1, y0, z1), c = P(x0, y1, z1), d = P(x1, y1, z1);
+    ctx.strokeStyle = shade(base, 0.55); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.strokeStyle = shade(base, -0.5);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+  }
+  function groundShadow(x, z, rx, rz, alpha) {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, "rgba(0,0,0," + alpha + ")");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.save();
+    ctx.translate(P(x, 561, z).x, P(x, 561, z).y);
+    ctx.scale(rx, rz);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   function drawItem(it, dragged) {
     const t = TYPES[it.type];
-    ctx.save();
-    ctx.globalAlpha = dragged ? 0.92 : Math.max(0, it.alpha);
-    const pop = reduceMotion ? 1 : 1 + 0.12 * (it.pop || 0);
-    if (dragged || pop !== 1) {
-      ctx.translate(it.x, it.y);
-      ctx.scale(dragged ? 1.06 * pop : pop, dragged ? 1.06 * pop : pop);
-      ctx.translate(-it.x, -it.y);
+    if (dragged) { drawHeldItem(it, t); return; }
+    const z = it.z == null ? 18 : it.z;
+    const pop = reduceMotion ? 1 : 1 + 0.10 * (it.pop || 0);
+    const hw = (it.w / 2) * pop, hh = (it.h / 2) * pop, d = 11;
+    const x0 = it.x - hw, x1 = it.x + hw, y0 = it.y - hh, y1 = it.y + hh;
+    const zf = z + d, zb = z - d;
+    ctx.globalAlpha = Math.max(0, Math.min(1, it.alpha));
+    const sp = P(it.x, y1, z);
+    const sg = ctx.createRadialGradient(sp.x, sp.y + 2, 1, sp.x, sp.y + 2, hw * sp.s * 0.9);
+    sg.addColorStop(0, "rgba(0,0,0,.45)");
+    sg.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 2, hw * sp.s * 0.9, 7 * sp.s, 0, 0, Math.PI * 2); ctx.fill();
+    if (t.shape === "bottle" || t.shape === "tall") {
+      const nw = hw * 0.30;
+      box3(it.x - nw, y0 - 9, zb + 3, it.x + nw, y0 + 4, zf - 3, shade(t.color, -0.12));
     }
-    const x = it.x - it.w / 2, y = it.y - it.h / 2, w = it.w, h = it.h;
+    box3(x0, y0, zb, x1, y1, zf, t.color);
+    const lx0 = x0 + hw * 0.14, lx1 = x1 - hw * 0.14;
+    const ly0 = y0 + hh * 0.58, ly1 = y1 - hh * 0.10;
+    poly([P(lx0, ly0, zf + 0.4), P(lx1, ly0, zf + 0.4), P(lx1, ly1, zf + 0.4), P(lx0, ly1, zf + 0.4)], C.cream);
+    const tc = P(it.x, y0 + hh * 0.62 + (hh * 0.28), zf + 0.5);
+    ctx.fillStyle = C.ink; ctx.textAlign = "center";
+    ctx.font = fDisp(Math.max(7, Math.round(9 * tc.s)));
+    ctx.fillText(t.label, tc.x, tc.y);
+    const pc = P(it.x, y0 + hh * 0.62 + (hh * 0.62), zf + 0.5);
+    ctx.font = fMono(Math.max(6, Math.round(7 * pc.s))); ctx.fillStyle = "#4A4540";
+    ctx.fillText("$" + t.value, pc.x, pc.y);
+    ctx.globalAlpha = 1;
+  }
 
+  function drawHeldItem(it, t) {
+    const pop = reduceMotion ? 1 : 1 + 0.10 * (it.pop || 0);
+    const w = it.w * 1.08 * pop, h = it.h * 1.08 * pop;
+    const x = it.x - w / 2, y = it.y - h / 2;
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = "rgba(0,0,0,.45)";
+    ctx.beginPath(); ctx.ellipse(it.x + 10, it.y + h * 0.52, w * 0.42, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.translate(it.x, it.y); ctx.rotate(-0.06); ctx.translate(-it.x, -it.y);
     itemPath(t.shape, x, y, w, h);
     ctx.fillStyle = t.color; ctx.fill();
-    ctx.strokeStyle = "rgba(10,12,12,.85)"; ctx.lineWidth = 1.5; ctx.stroke();
-
-    ctx.save();
-    itemPath(t.shape, x, y, w, h); ctx.clip();
-    if (t.shape === "can") {
-      ctx.fillStyle = "rgba(0,0,0,.22)";
-      ctx.fillRect(x + 3, y + 7, w - 6, 3);
-      ctx.fillRect(x + 3, y + h - 10, w - 6, 3);
-    } else if (t.shape === "bottle" || t.shape === "tall") {
-      const n = w * (t.shape === "bottle" ? 0.34 : 0.30);
-      ctx.fillStyle = "rgba(0,0,0,.28)";
-      ctx.fillRect(x + (w - n) / 2, y + 3, n, 3);
-    }
-    const by = y + h * 0.42, bh = Math.max(13, h * 0.22);
-    ctx.fillStyle = C.cream; ctx.fillRect(x, by, w, bh);
-    ctx.fillStyle = "rgba(12,14,14,.55)";
-    ctx.fillRect(x, by, w, 1);
-    ctx.fillRect(x, by + bh - 1, w, 1);
-    ctx.fillStyle = t.ink;
-    ctx.font = fDisp(8); ctx.textAlign = "left";
-    ctx.fillText(t.label, x + 6, by + bh * 0.74);
-    ctx.textAlign = "right"; ctx.font = fMono(7);
-    ctx.fillText("$" + t.value, x + w - 6, by + bh * 0.74);
-    ctx.fillStyle = "rgba(255,255,255,.14)";
-    ctx.fillRect(x + 7, y + 12, 3, h - 30);
-    ctx.restore();
+    ctx.strokeStyle = "rgba(10,12,12,.9)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = C.cream;
+    ctx.fillRect(x + w * 0.12, y + h * 0.56, w * 0.76, h * 0.30);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(11); ctx.textAlign = "center";
+    ctx.fillText(t.label, it.x, y + h * 0.72);
+    ctx.font = fMono(8); ctx.fillStyle = "#4A4540";
+    ctx.fillText("$" + t.value, it.x, y + h * 0.86);
     ctx.restore();
   }
 
   function drawCustomer(c, i) {
     const r = custRect(i), t = TYPES[c.type];
     const low = c.patience < 4;
-    box(r.x, r.y, r.w, r.h, "#1F2325", c.flash > 0 ? C.oxide : "#39403F");
+    const cx = r.x + 34, top = r.y + 16, base = r.y + r.h - 6;
+    poly([P(r.x - 12, top - 12, -80), P(r.x + 74, top - 12, -80), P(r.x + 74, base + 12, -80), P(r.x - 12, base + 12, -80)], "#101516");
+    poly([P(r.x - 12, top - 12, -80), P(r.x - 12, top - 12, 6), P(r.x - 12, base + 12, 6), P(r.x - 12, base + 12, -80)], "#1C2324");
+    poly([P(r.x - 12, top - 12, 6), P(r.x + 74, top - 12, 6), P(r.x + 74, top - 12, -80), P(r.x - 12, top - 12, -80)], "#232B2C");
+    poly([P(r.x - 12, base + 12, -80), P(r.x + 74, base + 12, -80), P(r.x + 74, base + 12, 6), P(r.x - 12, base + 12, 6)], "#2A3233");
+    groundShadow(cx, 10, 40, 9, 0.5);
+    box3(cx - 17, top + 44, -10, cx - 1, base, 12, "#2A3031");
+    box3(cx + 1, top + 44, -10, cx + 17, base, 12, "#222829");
+    box3(cx - 25, top + 22, -14, cx + 25, top + 46, 16, c.flash > 0 ? "#B8543F" : "#4B5553");
+    const hp = P(cx, top + 12, 2);
+    ctx.fillStyle = "#5A6461";
+    ctx.beginPath(); ctx.arc(hp.x, hp.y, 13 * hp.s, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.16)";
+    ctx.beginPath(); ctx.arc(hp.x - 4 * hp.s, hp.y - 4 * hp.s, 5 * hp.s, 0, Math.PI * 2); ctx.fill();
     if (low) {
       ctx.globalAlpha = 0.35 + 0.3 * Math.abs(Math.sin(G.t * 7));
       ctx.strokeStyle = C.oxide; ctx.lineWidth = 2;
-      ctx.strokeRect(r.x + 1, r.y + 1, r.w - 2, r.h - 2);
+      const a = P(r.x - 6, top - 8, 4), b = P(r.x + 70, base + 8, 4);
+      ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
       ctx.globalAlpha = 1;
     }
-    const fx = r.x + 30, fy = r.y + 42;
-    ctx.fillStyle = "#4C5654";
-    ctx.beginPath(); ctx.arc(fx, fy, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(fx - 17, r.y + r.h - 8);
-    ctx.lineTo(fx - 12, fy + 12);
-    ctx.lineTo(fx + 12, fy + 12);
-    ctx.lineTo(fx + 17, r.y + r.h - 8);
-    ctx.closePath(); ctx.fill();
-    const bx = r.x + 58, by = r.y + 14;
-    ctx.fillStyle = C.cream; ctx.fillRect(bx, by, 120, 42);
-    ctx.fillStyle = t.color; ctx.fillRect(bx + 8, by + 9, 24, 24);
+    const bx = r.x + 58, by = r.y + 10, bw = 128, bh = 48;
+    const q0 = P(bx, by, 20), q1 = P(bx + bw, by, 20), q2 = P(bx + bw, by + bh, 20), q3 = P(bx, by + bh, 20);
+    poly([q0, q1, q2, q3], C.cream);
+    poly([P(bx, by + bh, 20), P(bx + bw, by + bh, 20), P(bx + bw, by + bh, 8), P(bx, by + bh, 8)], "#B9AE99");
+    ctx.fillStyle = t.color; ctx.fillRect(q0.x + 9, q0.y + 9, 26, 26);
     ctx.fillStyle = "#55504B"; ctx.font = fMono(7); ctx.textAlign = "left";
-    ctx.fillText("WANTS", bx + 40, by + 16);
+    ctx.fillText("WANTS", q0.x + 44, q0.y + 16);
     ctx.fillStyle = C.ink; ctx.font = fDisp(12);
-    ctx.fillText(t.label, bx + 40, by + 33);
-    const pw = r.w - 72, px = r.x + 58, py = r.y + 70;
-    box(px, py, pw, 7, "#141718");
+    ctx.fillText(t.label, q0.x + 44, q0.y + 33);
+    const pw = bw - 16, px = q0.x + 8, py = q0.y + bh - 9;
+    ctx.fillStyle = "#141718"; ctx.fillRect(px, py, pw, 5);
     const frac = Math.max(0, c.patience / c.max);
-    ctx.fillStyle = frac > 0.5 ? C.cream : frac > 0.25 ? C.ochre : C.oxide;
-    ctx.fillRect(px, py, pw * frac, 7);
-    ctx.fillStyle = C.ink;
-    for (let k = 1; k < 4; k++) ctx.fillRect(px + pw * k / 4, py, 1, 7);
+    ctx.fillStyle = frac > 0.5 ? "#2E3736" : frac > 0.25 ? C.ochre : C.oxide;
+    ctx.fillRect(px, py, pw * frac, 5);
+  }
+
+  function drawFirstRunHint() {
+    if (SAVE.runs > 0 || G.servedOnce || G.t > 16 || G.over) return;
+    const c = G.customers[0];
+    if (!c) return;
+    const it = G.items.find(i => i.state === "slot" && i.type === c.type);
+    if (!it) return;
+    const pulse = 0.5 + 0.5 * Math.sin(G.t * 5);
+    const p = P(it.x, it.y, 24);
+    const r = it.w * 0.62 * p.s * (1 + 0.05 * pulse);
+    const cr = custRect(0);
+    const to = P(cr.x + cr.w / 2, cr.y + cr.h / 2, 0);
+    ctx.save();
+    ctx.strokeStyle = "rgba(227,178,60," + (0.45 + 0.45 * pulse) + ")";
+    ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(237,230,214,.30)"; ctx.setLineDash([3, 7]);
+    ctx.beginPath(); ctx.moveTo(p.x + r, p.y);
+    ctx.quadraticCurveTo((p.x + to.x) / 2, p.y - 70, to.x - 26, to.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.ochre; ctx.font = fMono(9); ctx.textAlign = "center";
+    ctx.fillText("DRAG THIS ONE", p.x, p.y - r - 9);
+    ctx.restore();
+  }
+
+  function drawVoice() {
+    const v = G.voice;
+    if (!v) return;
+    const x = 700, y = 496, w = 232, h = 80;
+    box(x, y, w, h, "#0D100F", "#2B3130");
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x + 1, y + 1, w - 2, h - 2); ctx.clip();
+    ctx.fillStyle = "rgba(227,178,60,.05)";
+    for (let gy = y + 5; gy < y + h - 3; gy += 4) ctx.fillRect(x + 3, gy, w - 6, 1);
+    ctx.font = fMono(7); ctx.fillStyle = "rgba(147,163,160,.85)"; ctx.textAlign = "left";
+    ctx.fillText("SHIFT LOG", x + 8, y + 13);
+
+    const txt = v.text || "";
+    const lines = []; let cur = "";
+    for (const wd of txt.split(" ")) {
+      if (!wd) continue;
+      if (!cur) cur = wd;
+      else if ((cur + " " + wd).length > 30) { lines.push(cur); cur = wd; }
+      else cur += " " + wd;
+    }
+    if (cur) lines.push(cur);
+
+    let budget = Math.floor(v.shown), lastW = 0, lastY = 0;
+    ctx.font = fMono(10); ctx.fillStyle = C.ochre;
+    for (let i = 0; i < lines.length && i < 4; i++) {
+      const ln = lines[i].slice(0, Math.max(0, budget));
+      budget -= lines[i].length + 1;
+      if (!ln) break;
+      const ly = y + 32 + i * 14;
+      ctx.fillText(ln, x + 8, ly);
+      lastW = ctx.measureText(ln).width; lastY = ly;
+    }
+    if (txt && v.shown < txt.length && Math.floor(performance.now() / 280) % 2 === 0) {
+      ctx.fillStyle = C.ochre; ctx.fillRect(x + 8 + lastW + 1, lastY - 9, 5, 10);
+    }
+    ctx.restore();
   }
 
   function drawHud() {
     ctx.textAlign = "left";
     ctx.fillStyle = C.text; ctx.font = fMono(9);
-    ctx.fillText("CREDITS", 40, 22);
+    ctx.fillText("CREDITS", 40, 18);
     ctx.fillStyle = C.cream; ctx.font = fDisp(26);
-    ctx.fillText("$" + G.coins, 40, 50);
+    ctx.fillText("$" + G.coins, 40, 44);
     ctx.fillStyle = C.text; ctx.font = fMono(9);
-    ctx.fillText("SERVED " + String(G.served).padStart(2, "0") + "   WALKOUTS " + G.strikes + "/3" +
-      (muted ? "   SOUND OFF" : ""), 40, 68);
+    ctx.fillText("SERVED " + String(G.served).padStart(2, "0") +
+      "   CAUGHT " + String(G.caught).padStart(2, "0") +
+      "   WALKOUTS " + G.strikes + "/3" + (muted ? "   SOUND OFF" : ""), 40, 58);
+
+    // the shift's target, the way a match-three game always shows its goal
+    {
+      const cfg = SHIFTS[G.shift], tX = 40, tY = 74, tW = 210, tH = 7;
+      const togo = Math.max(0, cfg.win - G.coins);
+      ctx.fillStyle = C.text; ctx.font = fMono(8); ctx.textAlign = "left";
+      ctx.fillText("TARGET $" + cfg.win, tX, tY - 3);
+      ctx.textAlign = "right";
+      ctx.fillText(togo > 0 ? "$" + togo + " TO GO" : "TARGET MET", tX + tW, tY - 3);
+      box(tX, tY, tW, tH, "#141718", "#39403F");
+      const f3 = Math.max(0, Math.min(1, G.coins / cfg.three));
+      ctx.fillStyle = G.coins >= cfg.win ? C.ochre : "#8A7F6A";
+      ctx.fillRect(tX + 1, tY + 1, (tW - 2) * f3, tH - 2);
+      for (const th of [cfg.win, cfg.two]) {
+        ctx.fillStyle = "rgba(237,230,214,.55)";
+        ctx.fillRect(tX + (tW - 2) * (th / cfg.three), tY, 1, tH);
+      }
+    }
+
+    if (G.starPop > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, G.starPop * 2);
+      ctx.translate(112, 46); ctx.scale(1 + (1 - Math.min(1, G.starPop)) * 0.18, 1);
+      ctx.textAlign = "left";
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(13);
+      ctx.fillText("★ STAR BANKED", 0, 0);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
 
     const barX = 250, barY = 30, barW = 170, barH = 9;
     ctx.fillStyle = C.text; ctx.font = fMono(9);
@@ -835,14 +1555,22 @@
       ctx.fillText("COMBO", 600, 60);
     }
 
+    if (G.overdrive) {
+      ctx.textAlign = "left"; ctx.fillStyle = C.oxide; ctx.font = fMono(9);
+      ctx.fillText("OVERDRIVE", 690, 30);
+      hazard(690, 36, 96, 6, 0.55 + 0.35 * Math.sin(performance.now() / 90));
+    }
     drawDial(872, 42, 24);
   }
 
   function drawDial(cx, cy, r) {
     const warn = G.timeToFlip <= WARN;
-    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    const d = 1 + 0.2 * (G.face || 0);
+    ctx.beginPath(); ctx.arc(cx, cy, r * d, 0, Math.PI * 2);
     ctx.fillStyle = "#141718"; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = warn ? C.ochre : C.steel; ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = G.face > 0.25 ? C.ochre : warn ? C.ochre : C.steel;
+    ctx.stroke();
     ctx.save(); ctx.translate(cx, cy);
     for (let k = 0; k < 12; k++) {
       const a = k * Math.PI / 6;
@@ -864,138 +1592,249 @@
     ctx.fillText(warn ? "FLIP " + Math.max(0, G.timeToFlip).toFixed(1) : "GRAVITY", cx, cy + r + 16);
     ctx.fillText("NEXT " + G.next.toUpperCase(), cx, cy + r + 28);
   }
+  let vignette = null;
+  function drawVignette() {
+    if (!vignette) {
+      vignette = ctx.createRadialGradient(480, 300, 250, 480, 300, 640);
+      vignette.addColorStop(0, "rgba(0,0,0,0)");
+      vignette.addColorStop(1, "rgba(0,0,0,.5)");
+    }
+    ctx.fillStyle = vignette; ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawRoom() {
+    ctx.fillStyle = "#0F1213"; ctx.fillRect(0, 0, W, H);
+    poly([P(-500, -260, -330), P(1460, -260, -330), P(1460, 560, -330), P(-500, 560, -330)], "#181C1D");
+    ctx.strokeStyle = "rgba(255,255,255,.028)"; ctx.lineWidth = 1;
+    for (let y = -240; y < 560; y += 90) {
+      const a = P(-500, y, -330), b = P(1460, y, -330);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    poly([P(-500, 560, -330), P(1460, 560, -330), P(1460, 560, 460), P(-500, 560, 460)], "#1B2022");
+    ctx.strokeStyle = "rgba(255,255,255,.05)";
+    for (let x = -500; x <= 1460; x += 90) {
+      const a = P(x, 560, -330), b = P(x, 560, 460);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    for (let z = -330; z <= 460; z += 90) {
+      const a = P(-500, 560, z), b = P(1460, 560, z);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    const wall = P(0, 560, -330);
+    const g = ctx.createLinearGradient(0, wall.y - 120, 0, wall.y + 10);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(0,0,0,.55)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, wall.y - 120, W, 130);
+    groundShadow(360, 30, 430, 52, 0.55);
+
+    const fitted = SAVE && SAVE.owned ? SAVE.owned.length : 0;
+    for (let i = 0; i < Math.min(fitted, 6); i++) {
+      const col = i % 3, row = Math.floor(i / 3);
+      const cx = 686 + col * 62, cy = 542 - row * 44;
+      box3(cx, cy - 42, -34, cx + 56, cy, 2, i % 2 ? "#4C433B" : "#584C42");
+      poly([P(cx + 8, cy - 30, 3), P(cx + 48, cy - 30, 3), P(cx + 48, cy - 22, 3), P(cx + 8, cy - 22, 3)], "#8A7C6A");
+    }
+  }
+
+  function drawMachineBack() {
+    const M = MACHINE, x0 = M.x, x1 = M.x + M.w, y0 = M.y, y1 = M.y + M.h;
+    const ox0 = 78, ox1 = 622, oy0 = 124, oy1 = 512;
+    poly([P(x0, y0, MZ0), P(x1, y0, MZ0), P(x1, y0, MZ1), P(x0, y0, MZ1)], shade("#3A4240", 0.22));
+    poly([P(x1, y0, MZ1), P(x1, y0, MZ0), P(x1, y1, MZ0), P(x1, y1, MZ1)], shade("#3A4240", -0.36));
+    poly([P(ox0, oy0, MZ0 + 12), P(ox1, oy0, MZ0 + 12), P(ox1, oy1, MZ0 + 12), P(ox0, oy1, MZ0 + 12)], "#151A1B");
+    poly([P(ox0, oy0, MZ1), P(ox0, oy0, MZ0 + 12), P(ox0, oy1, MZ0 + 12), P(ox0, oy1, MZ1)], "#262D2D");
+    poly([P(ox1, oy0, MZ1), P(ox1, oy0, MZ0 + 12), P(ox1, oy1, MZ0 + 12), P(ox1, oy1, MZ1)], "#191F20");
+    poly([P(ox0, oy1, MZ0 + 12), P(ox1, oy1, MZ0 + 12), P(ox1, oy1, MZ1), P(ox0, oy1, MZ1)], "#1F2627");
+    const lamp = ctx.createLinearGradient(0, P(0, oy0, 0).y, 0, P(0, oy0 + 150, 0).y);
+    lamp.addColorStop(0, "rgba(237,230,214,.09)");
+    lamp.addColorStop(1, "rgba(237,230,214,0)");
+    poly([P(ox0, oy0, MZ1), P(ox1, oy0, MZ1), P(ox1, oy1, MZ1), P(ox0, oy1, MZ1)], lamp);
+  }
+
+  function drawShelves() {
+    for (let s = 0; s < 3; s++) {
+      const y = SHELF_Y[s];
+      poly([P(84, y - 7, -50), P(616, y - 7, -50), P(616, y - 7, 30), P(84, y - 7, 30)], "#8C9A96");
+      poly([P(84, y - 7, 30), P(616, y - 7, 30), P(616, y + 3, 30), P(84, y + 3, 30)], "#39413F");
+      poly([P(84, y + 3, -50), P(616, y + 3, -50), P(616, y + 3, 30), P(84, y + 3, 30)], "rgba(0,0,0,.5)");
+      for (let c = 0; c < 4; c++) {
+        const sx = COL_X(c) + 4, sw = SLOT_W - 8, sy = y - SLOT_H - 10, sh = SLOT_H;
+        const a = P(sx, sy, 0), b = P(sx + sw, sy, 0), d = P(sx + sw, sy + sh, 0), e = P(sx, sy + sh, 0);
+        ctx.strokeStyle = "rgba(120,138,134,.20)"; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y);
+        ctx.closePath(); ctx.stroke();
+        if (G.cracked[s][c]) {
+          poly([a, b, d, e], "rgba(20,24,25,.88)");
+          const cxp = (a.x + d.x) / 2, cyp = (a.y + d.y) / 2;
+          ctx.strokeStyle = "rgba(237,230,214,.42)"; ctx.lineWidth = 1;
+          for (let k = 0; k < 7; k++) {
+            const ang = k * 0.9 + s;
+            ctx.beginPath(); ctx.moveTo(cxp, cyp);
+            ctx.lineTo(cxp + Math.cos(ang) * 34, cyp + Math.sin(ang) * 26);
+            ctx.stroke();
+          }
+          ctx.fillStyle = "rgba(237,230,214,.14)";
+          ctx.beginPath(); ctx.arc(cxp, cyp, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = C.oxide; ctx.font = fDisp(8); ctx.textAlign = "center";
+          ctx.fillText("VOID", (a.x + b.x) / 2 + 26, a.y + 14);
+        }
+      }
+      const r = latchRect(s), on = G.strapped[s], locked = G.chargeLock > 0;
+      box3(r.x, r.y, 0, r.x + r.w, r.y + r.h, 10, on ? "#7A5F1F" : "#232829");
+      const q = P(r.x + r.w / 2, r.y + 17, 11);
+      ctx.fillStyle = on ? C.ochre : (locked ? C.oxide : C.cream);
+      ctx.font = fDisp(11); ctx.textAlign = "center";
+      ctx.fillText(String(s + 1), q.x, q.y);
+      const bar = P(r.x + r.w / 2, r.y + 30, 11);
+      if (on) { ctx.fillStyle = C.ochre; ctx.fillRect(bar.x - 11, bar.y - 5, 22, 9); }
+      else {
+        ctx.strokeStyle = locked ? C.oxide : "#6B7A78"; ctx.lineWidth = 1.4;
+        ctx.strokeRect(bar.x - 10.5, bar.y - 5.5, 21, 9);
+      }
+    }
+    if (G.timeToFlip <= WARN && (G.next === "left" || G.next === "right")) {
+      const col = G.next === "left" ? 0 : 3;
+      const a = 0.10 + 0.07 * Math.abs(Math.sin(G.t * 7));
+      const sx = COL_X(col) + 4, sy = 128;
+      poly([P(sx, sy, 2), P(sx + SLOT_W - 8, sy, 2), P(sx + SLOT_W - 8, 500, 2), P(sx, 500, 2)], "rgba(192,91,69," + a + ")");
+      ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(G.t * 7));
+      const ax = P(G.next === "left" ? 70 : 630, 150, 30), dx = G.next === "left" ? 12 : -12;
+      ctx.fillStyle = C.oxide;
+      ctx.beginPath(); ctx.moveTo(ax.x, ax.y); ctx.lineTo(ax.x + dx, ax.y - 9); ctx.lineTo(ax.x + dx, ax.y + 9); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawMachineFront() {
+    const M = MACHINE, x0 = M.x, x1 = M.x + M.w, y0 = M.y, y1 = M.y + M.h;
+    const ox0 = 78, ox1 = 622, oy0 = 124, oy1 = 512;
+    poly([P(x0, y0, MZ1), P(x1, y0, MZ1), P(x1, oy0, MZ1), P(x0, oy0, MZ1)], "#3A4240");
+    poly([P(x0, oy1, MZ1), P(x1, oy1, MZ1), P(x1, y1, MZ1), P(x0, y1, MZ1)], "#3A4240");
+    poly([P(x0, oy0, MZ1), P(ox0, oy0, MZ1), P(ox0, oy1, MZ1), P(x0, oy1, MZ1)], "#3A4240");
+    poly([P(ox1, oy0, MZ1), P(x1, oy0, MZ1), P(x1, oy1, MZ1), P(ox1, oy1, MZ1)], "#3A4240");
+    poly([P(ox0, oy0, MZ1), P(ox1, oy0, MZ1), P(ox1, oy1, MZ1), P(ox0, oy1, MZ1)], "rgba(190,220,220,.055)");
+    poly([P(ox0 + 120, oy0, MZ1), P(ox0 + 236, oy0, MZ1), P(ox0 + 372, oy1, MZ1), P(ox0 + 256, oy1, MZ1)], "rgba(255,255,255,.075)");
+    poly([P(ox0 + 262, oy0, MZ1), P(ox0 + 296, oy0, MZ1), P(ox0 + 432, oy1, MZ1), P(ox0 + 398, oy1, MZ1)], "rgba(255,255,255,.045)");
+    ctx.strokeStyle = "rgba(20,24,24,.85)"; ctx.lineWidth = 2;
+    const a = P(ox0, oy0, MZ1), b = P(ox1, oy0, MZ1), d = P(ox1, oy1, MZ1), e = P(ox0, oy1, MZ1);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(d.x, d.y); ctx.lineTo(e.x, e.y); ctx.closePath(); ctx.stroke();
+    const sy = P(x0 + 10, y0 + 8, MZ1);
+    poly([P(x0 + 12, y0 + 6, MZ1), P(x0 + 268, y0 + 6, MZ1), P(x0 + 268, y0 + 30, MZ1), P(x0 + 12, y0 + 30, MZ1)], C.cream);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(10); ctx.textAlign = "left";
+    ctx.fillText("UNIT 07  ·  CHAOS KIOSK", sy.x, sy.y + 22);
+    ctx.textAlign = "right"; ctx.font = fMono(7); ctx.fillStyle = C.steel;
+    ctx.fillText("RATED 4 TONNES", P(x1 - 14, y0 + 24, MZ1).x, P(0, y0 + 24, MZ1).y);
+    const trayY = y1 - 34;
+    poly([P(x0 + 12, trayY, MZ1), P(x1 - 12, trayY, MZ1), P(x1 - 12, trayY + 16, MZ1), P(x0 + 12, trayY + 16, MZ1)], "#1B2122");
+    hazard(P(x0 + 12, trayY, MZ1).x, P(0, trayY, MZ1).y, P(x1 - 12, 0, MZ1).x - P(x0 + 12, 0, MZ1).x, 16, 0.5);
+    poly([P(x0 + 12, y1 - 16, MZ1), P(x1 - 12, y1 - 16, MZ1), P(x1 - 12, y1 - 6, MZ1), P(x0 + 12, y1 - 6, MZ1)], "#6B7A78");
+    const tag = P(x0 + M.w / 2, y1 - 24, MZ1);
+    ctx.fillStyle = C.cream; ctx.fillRect(tag.x - 46, tag.y - 9, 92, 13);
+    ctx.fillStyle = C.ink; ctx.font = fDisp(7); ctx.textAlign = "center";
+    ctx.fillText("SERVICE TRAY", tag.x, tag.y + 1);
+    drawFittings();
+  }
+
+  // Fittings are bought at the bench, so they have to be visible on the machine:
+  // an upgrade you cannot see is a number, not a purchase.
+  function drawFittings() {
+    const fitted = k => SAVE.owned.includes(k) || G.owned.includes(k);
+    const M = MACHINE, x0 = M.x, x1 = M.x + M.w, y0 = M.y, y1 = M.y + M.h;
+    const ox0 = 78, ox1 = 622, oy0 = 124, oy1 = 512;
+
+    if (fitted("cap")) {
+      for (let s = 0; s < 3; s++) {
+        const y = SHELF_Y[s];
+        poly([P(84, y - 12, 31), P(616, y - 12, 31), P(616, y - 2, 31), P(84, y - 2, 31)], "#8A9793");
+        poly([P(84, y - 2, 31), P(616, y - 2, 31), P(616, y + 1, 31), P(84, y + 1, 31)], "#4A5453");
+        for (const bx of [118, 300, 482, 592]) {
+          const b = P(bx, y - 7, 32);
+          ctx.fillStyle = "#D5DCD8";
+          ctx.beginPath(); ctx.arc(b.x, b.y, 2.4 * b.s, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    if (fitted("rail")) {
+      box3(628, 132, MZ1, 648, 498, MZ1 + 8, "#5F6C69");
+      for (const y of SHELF_Y) {
+        poly([P(624, y - 16, MZ1 + 9), P(652, y - 16, MZ1 + 9), P(652, y - 4, MZ1 + 9), P(624, y - 4, MZ1 + 9)], C.ochre);
+      }
+    }
+
+    if (fitted("charge")) {
+      poly([P(52, 150, MZ1 + 2), P(70, 150, MZ1 + 2), P(70, 470, MZ1 + 2), P(52, 470, MZ1 + 2)], "#1A2021");
+      const frac = Math.max(0, Math.min(1, G.charge / Math.max(1, G.cap)));
+      const top = 470 - 320 * frac;
+      poly([P(54, top, MZ1 + 3), P(68, top, MZ1 + 3), P(68, 468, MZ1 + 3), P(54, 468, MZ1 + 3)],
+        G.chargeLock > 0 ? C.oxide : C.ochre);
+      ctx.fillStyle = "#6B7A78"; ctx.font = fMono(6); ctx.textAlign = "center";
+      const cl = P(61, 140, MZ1 + 4);
+      ctx.save(); ctx.translate(cl.x, cl.y); ctx.rotate(-Math.PI / 2);
+      ctx.fillText("CHARGE", 0, 0); ctx.restore();
+    }
+
+    if (fitted("glass")) {
+      ctx.strokeStyle = "rgba(196,214,210,.13)"; ctx.lineWidth = 1;
+      for (let x = ox0 + 68; x < ox1; x += 90) {
+        const a = P(x, oy0, MZ1 + 1), b = P(x, oy1, MZ1 + 1);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (let y = oy0 + 78; y < oy1; y += 96) {
+        const a = P(ox0, y, MZ1 + 1), b = P(ox1, y, MZ1 + 1);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      const br = 26;
+      for (const [cx, cy, dx, dy] of [[ox0, oy0, 1, 1], [ox1, oy0, -1, 1], [ox0, oy1, 1, -1], [ox1, oy1, -1, -1]]) {
+        const a = P(cx, cy, MZ1 + 2), b = P(cx + br * dx, cy, MZ1 + 2), c = P(cx, cy + br * dy, MZ1 + 2);
+        ctx.strokeStyle = "#9BA8A4"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+      }
+    }
+
+    if (fitted("combo")) {
+      box3(462, 96, MZ1, 512, 118, MZ1 + 10, "#2E3636");
+      const led = P(487, 107, MZ1 + 11);
+      const on = 0.45 + 0.55 * Math.abs(Math.sin(G.t * 4));
+      ctx.globalAlpha = on; ctx.fillStyle = C.ochre;
+      ctx.beginPath(); ctx.arc(led.x, led.y, 3.2 * led.s, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    if (fitted("pay")) {
+      const q = P(ox1 - 6, oy1 - 26, MZ1 + 3);
+      ctx.save();
+      ctx.translate(q.x, q.y); ctx.rotate(-0.06);
+      ctx.fillStyle = C.ochre; ctx.fillRect(-34, -10, 68, 20);
+      ctx.fillStyle = C.ink; ctx.font = fDisp(8); ctx.textAlign = "center";
+      ctx.fillText("PAY +20%", 0, 3);
+      ctx.restore();
+    }
+  }
+
   function draw() {
+    stepCamera();
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     if (G.shake > 0) ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5);
 
-    ctx.fillStyle = C.ink; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = "rgba(36,40,42,.85)"; ctx.lineWidth = 1;
-    for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
-    for (let y = 0; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
-    ctx.fillStyle = C.panel; ctx.fillRect(0, 560, W, 40);
-
-    const M = MACHINE;
-    box(M.x - 14, M.y - 14, M.w + 28, M.h + 28, C.panel, C.steel);
-    rivet(M.x - 8, M.y - 8); rivet(M.x + M.w + 8, M.y - 8);
-    rivet(M.x - 8, M.y + M.h + 8); rivet(M.x + M.w + 8, M.y + M.h + 8);
-
-    box(M.x, M.y, M.w, M.h, "#1D2021");
-
-    box(M.x + 8, M.y - 13, 244, 18, C.cream);
-    ctx.fillStyle = C.ink; ctx.font = fDisp(9); ctx.textAlign = "left";
-    ctx.fillText("UNIT 07  ·  CHAOS KIOSK", M.x + 18, M.y - 0.5);
-    ctx.textAlign = "right"; ctx.font = fMono(7); ctx.fillStyle = C.steel;
-    ctx.fillText("RATED 4 TONNES", M.x + M.w - 16, M.y - 1);
-
-    ctx.strokeStyle = C.steel; ctx.lineWidth = 2;
-    const br = 16;
-    ctx.beginPath();
-    ctx.moveTo(M.x + 6, M.y + br); ctx.lineTo(M.x + 6, M.y + 6); ctx.lineTo(M.x + br, M.y + 6);
-    ctx.moveTo(M.x + M.w - br, M.y + 6); ctx.lineTo(M.x + M.w - 6, M.y + 6); ctx.lineTo(M.x + M.w - 6, M.y + br);
-    ctx.moveTo(M.x + 6, M.y + M.h - br); ctx.lineTo(M.x + 6, M.y + M.h - 6); ctx.lineTo(M.x + br, M.y + M.h - 6);
-    ctx.moveTo(M.x + M.w - br, M.y + M.h - 6); ctx.lineTo(M.x + M.w - 6, M.y + M.h - 6); ctx.lineTo(M.x + M.w - 6, M.y + M.h - br);
-    ctx.stroke();
-
-    ctx.save();
-    ctx.beginPath(); ctx.rect(M.x + 4, M.y + 38, M.w - 8, M.h - 70); ctx.clip();
-    ctx.strokeStyle = "rgba(237,230,214,.05)"; ctx.lineWidth = 14;
-    ctx.beginPath(); ctx.moveTo(M.x + 40, M.y + 40); ctx.lineTo(M.x + 150, M.y + M.h); ctx.stroke();
-    ctx.restore();
-
-    hazard(M.x + 4, M.y + M.h - 26, M.w - 8, 14, 0.45);
-    ctx.fillStyle = C.steel;
-    ctx.fillRect(M.x + 4, M.y + M.h - 12, M.w - 8, 6);
-    ctx.fillStyle = C.cream;
-    ctx.fillRect(M.x + M.w / 2 - 46, M.y + M.h - 24, 92, 13);
-    ctx.fillStyle = C.ink; ctx.font = fDisp(7); ctx.textAlign = "center";
-    ctx.fillText("SERVICE TRAY", M.x + M.w / 2, M.y + M.h - 14);
-
-    for (let s = 0; s < 3; s++) {
-      ctx.fillStyle = C.steel;
-      ctx.fillRect(M.x + 18, SHELF_Y[s], M.w - 36, 6);
-      ctx.fillStyle = "rgba(0,0,0,.5)";
-      ctx.fillRect(M.x + 18, SHELF_Y[s] + 6, M.w - 36, 3);
-      for (let c = 0; c < 4; c++) {
-        const sx = COL_X(c) + 5, sy = SHELF_Y[s] - SLOT_H - 2, sw = SLOT_W - 10, sh = SLOT_H;
-        ctx.strokeStyle = "rgba(107,122,120,.28)"; ctx.lineWidth = 1;
-        ctx.strokeRect(sx + 0.5, sy + 0.5, sw, sh);
-        ctx.beginPath();
-        ctx.moveTo(sx, sy + 6); ctx.lineTo(sx + 6, sy);
-        ctx.moveTo(sx + sw, sy + 6); ctx.lineTo(sx + sw - 6, sy);
-        ctx.stroke();
-        if (G.cracked[s][c]) {
-          ctx.fillStyle = "rgba(29,32,33,.85)";
-          ctx.fillRect(sx, sy, sw, sh);
-          const cx0 = sx + sw / 2 - 6, cy0 = sy + sh / 2 - 4;
-          ctx.fillStyle = "rgba(237,230,214,.20)";
-          ctx.beginPath(); ctx.arc(cx0, cy0, 4, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = "rgba(237,230,214,.5)"; ctx.lineWidth = 1;
-          const spokes = [[0.6, 1.7], [2.1, 2.9], [3.4, 4.2], [4.7, 5.4], [5.8, 0.2]];
-          for (const sp of spokes) {
-            ctx.beginPath();
-            ctx.moveTo(cx0 + Math.cos(sp[0]) * 5, cy0 + Math.sin(sp[0]) * 5);
-            ctx.lineTo(cx0 + Math.cos(sp[1]) * 30, cy0 + Math.sin(sp[1]) * 22);
-            ctx.stroke();
-          }
-          ctx.strokeStyle = "rgba(237,230,214,.28)";
-          ctx.beginPath(); ctx.arc(cx0, cy0, 17, 0.4, 1.4); ctx.stroke();
-          ctx.beginPath(); ctx.arc(cx0, cy0, 24, 3.1, 3.9); ctx.stroke();
-          ctx.fillStyle = "rgba(237,230,214,.55)";
-          ctx.beginPath(); ctx.moveTo(sx + 12, sy + sh - 10); ctx.lineTo(sx + 20, sy + sh - 16); ctx.lineTo(sx + 22, sy + sh - 9); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(sx + 34, sy + sh - 8); ctx.lineTo(sx + 40, sy + sh - 14); ctx.lineTo(sx + 43, sy + sh - 8); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = C.oxide; ctx.font = fDisp(7); ctx.textAlign = "center";
-          ctx.fillText("VOID", sx + sw - 20, sy + 12);
-        }
-      }
-      const r = latchRect(s), on = G.strapped[s];
-      const locked = G.chargeLock > 0;
-      box(r.x, r.y, r.w, r.h, "#232829", C.steel);
-      ctx.fillStyle = on ? C.ochre : C.cream;
-      ctx.font = fDisp(10); ctx.textAlign = "center";
-      ctx.fillText(String(s + 1), r.x + r.w / 2, r.y + 15);
-      if (on) {
-        ctx.fillStyle = C.ochre;
-        ctx.fillRect(r.x + 4, r.y + 22, r.w - 8, 12);
-      } else {
-        ctx.strokeStyle = locked ? C.oxide : C.steel;
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(r.x + 4.75, r.y + 22.75, r.w - 9.5, 10.5);
-      }
-    }
-
-    if (G.timeToFlip <= WARN && (G.next === "left" || G.next === "right")) {
-      const col = G.next === "left" ? 0 : 3;
-      const a = 0.10 + 0.07 * Math.abs(Math.sin(G.t * 7));
-      for (let s = 0; s < 3; s++) {
-        if (G.strapped[s]) continue;
-        hazard(COL_X(col) + 4, SHELF_Y[s] - SLOT_H - 4, SLOT_W - 8, SLOT_H + 2, a);
-        ctx.strokeStyle = "rgba(192,91,69,.65)"; ctx.lineWidth = 1.5;
-        ctx.strokeRect(COL_X(col) + 4.5, SHELF_Y[s] - SLOT_H - 3.5, SLOT_W - 9, SLOT_H + 1);
-      }
-      const ax = G.next === "left" ? M.x + 26 : M.x + M.w - 26;
-      const dx = G.next === "left" ? 10 : -10;
-      ctx.globalAlpha = 0.5 + 0.4 * Math.abs(Math.sin(G.t * 7));
-      ctx.fillStyle = C.oxide;
-      ctx.beginPath();
-      ctx.moveTo(ax, M.y + 44); ctx.lineTo(ax + dx, M.y + 34); ctx.lineTo(ax + dx, M.y + 54);
-      ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-    }
-
-    ctx.save();
-    ctx.beginPath(); ctx.rect(M.x, M.y + 38, M.w, M.h - 62); ctx.clip();
+    drawRoom();
+    drawMachineBack();
+    drawShelves();
     for (const it of G.items) {
       if (it.state === "drag") continue;
       drawItem(it);
     }
-    ctx.restore();
-
+    drawMachineFront();
     G.customers.forEach((c, i) => drawCustomer(c, i));
+    drawVoice();
+    drawVignette();
 
     for (const p of G.particles) {
+      const pp = P(p.x, p.y, 26);
       ctx.save();
-      ctx.translate(p.x, p.y); ctx.rotate((p.x + p.y) * 0.05 + p.life * 6);
+      ctx.translate(pp.x, pp.y); ctx.rotate((p.x + p.y) * 0.05 + p.life * 6);
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2.2));
       ctx.fillStyle = p.color;
       ctx.fillRect(-3, -2, 6, 4);
@@ -1003,7 +1842,48 @@
     }
     ctx.globalAlpha = 1;
 
+    for (const f of G.floats) {
+      const pp = P(f.x, f.y - (1 - f.life) * 52, 40);
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.5));
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(15); ctx.textAlign = "center";
+      ctx.fillText(f.text, pp.x, pp.y);
+    }
+    ctx.globalAlpha = 1;
+
+    drawFirstRunHint();
+
+    if (G.chainPop > 0) {
+      const k = G.chainPop;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, k * 1.4);
+      ctx.translate(480, 250); ctx.scale(1 + (1 - k) * 0.25, 1 + (1 - k) * 0.25);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "rgba(10,12,12,.78)";
+      ctx.fillRect(-116, -38, 232, 70);
+      ctx.fillStyle = C.ochre; ctx.fillRect(-116, -38, 232, 2);
+      ctx.fillStyle = C.ochre; ctx.font = fDisp(34);
+      ctx.fillText("CHAIN ×" + G.combo.count, 0, 0);
+      ctx.fillStyle = C.text; ctx.font = fMono(9);
+      ctx.fillText("KEEP IT MOVING", 0, 20);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+
     if (G.drag) drawItem(G.drag, true);
+
+    if (G.hintCatch) {
+      const f = G.items.find(i => i.state === "falling" && i.alpha > 0.3);
+      if (f) {
+        ctx.font = fMono(10); ctx.textAlign = "center";
+        const label = "CLICK TO CATCH  \u2212" + catchCost(f.type) + " CLAMP", tw = ctx.measureText(label).width + 16;
+        const fp = P(f.x, f.y, 0);
+        const tx = Math.max(80, Math.min(W - 80, fp.x)), ty = Math.max(30, fp.y - 30);
+        ctx.fillStyle = "rgba(23,25,26,.86)";
+        ctx.fillRect(tx - tw / 2, ty - 13, tw, 19);
+        ctx.fillStyle = C.ochre;
+        ctx.fillText(label, tx, ty);
+      }
+    }
 
     if (G.title) {
       ctx.restore();
@@ -1060,7 +1940,17 @@
     }
   }
 
+  function verdict(total) {
+    if (total >= 9) return "NINE OF NINE. I WILL TELL THE OTHER MACHINES.";
+    if (total >= 7) return "GOOD ENOUGH FOR THE WALLET.";
+    if (total >= 4) return "ADEQUATE. THE WALLET DISAGREES.";
+    return "THE WALLET HAS FILED A COMPLAINT.";
+  }
+
+  const fittingName = k => (UPGRADES[k] || R.BENCH[k] || { name: k }).name;
+
   function cardRect(i) { return { x: 210 + i * 286, y: 280, w: 266, h: 104 }; }
+  function serviceBtnRect() { return { x: 370, y: 356, w: 220, h: 34 }; }
 
   function drawCard(key, i) {
     const r = cardRect(i), u = UPGRADES[key], hot = G.hover === i;
@@ -1096,7 +1986,9 @@
 
     const last = G.shift >= SHIFTS.length - 1;
     ctx.fillStyle = C.ink; ctx.font = fDisp(26);
-    ctx.fillText(G.pick ? "SHIFT " + (G.shift + 1) + " CLEAR" : (last ? "RUN COMPLETE" : "SHIFT OVER"), 480, T.y + 60);
+    const zeroStar = G.pick && G.stars[G.shift] === 0;
+    ctx.fillText(G.pick ? "SHIFT " + (G.shift + 1) + (zeroStar ? " — NO STAR" : " CLEAR")
+      : (last ? "RUN COMPLETE" : "SHIFT OVER"), 480, T.y + 60);
 
     ctx.strokeStyle = "rgba(23,25,26,.35)"; ctx.lineWidth = 1;
     ctx.setLineDash([3, 4]);
@@ -1106,8 +1998,27 @@
     if (G.pick) {
       starRow(480, T.y + 112, G.stars[G.shift], 20);
       ctx.fillStyle = C.ink; ctx.font = fMono(11);
-      ctx.fillText("$" + G.coins + "   " + G.served + " SERVED   " + G.strikes + " WALKOUTS   COMBO x" +
-        R.comboMultiplier(G.maxCombo).toFixed(1), 480, T.y + 156);
+      if (G.stars[G.shift] < 3) {
+        const sh = SHIFTS[G.shift];
+        const next = [sh.win, sh.two, sh.three][G.stars[G.shift]];
+        const gap = Math.max(0, next - G.coins);
+        if (G.stars[G.shift] === 0) {
+          ctx.fillStyle = C.oxide; ctx.font = fDisp(13);
+          ctx.fillText("$" + gap + " SHORT OF A STAR", 480, T.y + 134);
+          ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+          ctx.fillText("ONE MORE RUN. THE STOCK DOES NOT CARE.", 480, T.y + 148);
+        } else {
+          ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+          ctx.fillText("NEXT STAR AT $" + next + "   ·   YOU BANKED $" + G.coins, 480, T.y + 134);
+          if (G.strikes > 0 && G.stars[G.shift] === 2) {
+            ctx.fillStyle = C.oxide; ctx.font = fMono(9);
+            ctx.fillText("THREE STARS NEEDS NO WALKOUTS. YOU HAD " + G.strikes + ".", 480, T.y + 148);
+          }
+        }
+      }
+      ctx.fillText("$" + G.coins + "   " + G.served + " SERVED   " + G.strikes +
+        (G.strikes === 1 ? " WALKOUT   " : " WALKOUTS   ") + "COMBO x" +
+        R.comboMultiplier(G.maxCombo).toFixed(1), 480, T.y + 166);
       ctx.font = fDisp(12);
       ctx.fillText("CHOOSE ONE UPGRADE", 480, T.y + 190);
       G.pick.forEach((k, i) => drawCard(k, i));
@@ -1115,15 +2026,39 @@
       ctx.fillText("click a card, or press 1 / 2", 480, T.y + 330);
     } else {
       const total = G.stars.reduce((a, b) => a + b, 0);
+      if (G.newBest) {
+        ctx.save();
+        ctx.translate(T.x + T.w - 92, T.y + 62); ctx.rotate(-0.16);
+        ctx.strokeStyle = C.oxide; ctx.lineWidth = 2;
+        ctx.strokeRect(-58, -17, 116, 34);
+        ctx.strokeRect(-54, -13, 108, 26);
+        ctx.fillStyle = C.oxide; ctx.font = fDisp(17); ctx.textAlign = "center";
+        ctx.fillText("NEW BEST", 0, 6);
+        ctx.restore();
+      }
       starRow(480, T.y + 118, 0, 18);
       ctx.fillStyle = C.ink; ctx.font = fDisp(40);
       ctx.fillText(total + " / 9", 480, T.y + 168);
       ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
-      ctx.fillText("STARS", 480, T.y + 186);
-      ctx.fillStyle = C.ink; ctx.font = fMono(11);
-      ctx.fillText(G.owned.length ? "UPGRADES: " + G.owned.map(k => UPGRADES[k].name).join(" · ") : "NO UPGRADES", 480, T.y + 236);
-      ctx.fillStyle = "#55504B"; ctx.font = fMono(10);
-      ctx.fillText("press R to run it again  ·  E to export the session log", 480, T.y + 300);
+      const bestTotal = (SAVE.best || []).reduce((a, b) => a + b, 0);
+      ctx.fillText("STARS" + (bestTotal > total ? "   ·   YOUR BEST " + bestTotal + "/9" : ""), 480, T.y + 186);
+      ctx.fillStyle = C.ochre; ctx.font = fMono(11);
+      ctx.fillText(verdict(total), 480, T.y + 214);
+      ctx.fillStyle = C.ink; ctx.font = fMono(10);
+      const fittedList = [...new Set([...SAVE.owned, ...G.owned])];
+      ctx.fillText(fittedList.length ? "FITTED: " + fittedList.map(fittingName).join(" · ") : "NO FITTINGS", 480, T.y + 244);
+      const earned = G.earned || G.run.coins;
+      ctx.fillStyle = C.ochre; ctx.font = fMono(12);
+      ctx.fillText("+" + earned + " SCRIP BANKED", 480, T.y + 262);
+      ctx.fillStyle = "#55504B"; ctx.font = fMono(9);
+      ctx.fillText("press R to run it again  ·  E to export the log", 480, T.y + 342);
+    }
+
+    if (!G.pick) {
+      const r = serviceBtnRect();
+      box(r.x, r.y, r.w, r.h, C.ink, C.ink);
+      ctx.fillStyle = C.cream; ctx.font = fDisp(11); ctx.textAlign = "center";
+      ctx.fillText("RETURN TO SERVICE", r.x + r.w / 2, r.y + 22);
     }
 
     const bars = [];
@@ -1131,9 +2066,9 @@
     const barcodeW = bars.reduce((a, b) => a + b + 3, -3);
     let bx = 480 - barcodeW / 2;
     ctx.fillStyle = "rgba(23,25,26,.75)";
-    for (const wgt of bars) { ctx.fillRect(bx, T.y + 366, wgt, 30); bx += wgt + 3; }
+    for (const wgt of bars) { ctx.fillRect(bx, T.y + 380, wgt, 30); bx += wgt + 3; }
     ctx.fillStyle = "#55504B"; ctx.font = fMono(7); ctx.textAlign = "center";
-    ctx.fillText("07-" + String(G.shift + 1).padStart(2, "0") + "-" + String(G.coins).padStart(3, "0"), 480, T.y + 412);
+    ctx.fillText("07-" + String(G.shift + 1).padStart(2, "0") + "-" + String(G.coins).padStart(3, "0"), 480, T.y + 424);
   }
 
   function frame(now) {
@@ -1157,7 +2092,14 @@
   canvas.addEventListener("pointercancel", pointerUp);
 
   window.addEventListener("keydown", e => {
+    if (SCENE === "shell") {
+      const a = document.activeElement;
+      const busy = a && (a.tagName === "BUTTON" || a.tagName === "INPUT" || a.tagName === "A");
+      if (e.key === "Enter" && !busy) { e.preventDefault(); document.getElementById("startRun").click(); }
+      return;
+    }
     const k = e.key.toLowerCase();
+    if (G && G.over && !G.pick && e.key === "Escape") { openShell("play"); return; }
     if (k === "m") {
       muted = !muted;
       if (!muted) ensureAudio();
@@ -1185,32 +2127,319 @@
     G.title = false;
     paused = false;
     G.last = performance.now();
-    startCard.classList.add("hidden");
     boot();
     beep(440, 0.12, "triangle", 0.05, 660);
   }
 
   function restart() {
-    startCard.classList.add("hidden");
+    closeShell();
     G.title = false;
     paused = false;
     G.last = performance.now();
     boot();
   }
-  goBtn.addEventListener("click", startGame);
-  startCard.addEventListener("click", startGame);
-  addEventListener("keydown", e => {
-    if (G && G.title && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); startGame(); }
+  // ---------- save ----------
+  const SAVE_KEY = "chaos-kiosk-save-v1";
+  let storageOk = true;
+  let SAVE = R.blankSave();
+
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      SAVE = R.migrate(raw ? JSON.parse(raw) : null);
+    } catch (_) {
+      storageOk = false;
+      SAVE = R.blankSave();
+    }
+    saveStateEl.textContent = storageOk ? "SAVE OK" : "SAVE UNAVAILABLE · SESSION ONLY";
+  }
+
+  function persist() {
+    if (!storageOk) return;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }
+    catch (_) { storageOk = false; saveStateEl.textContent = "SAVE UNAVAILABLE · SESSION ONLY"; }
+  }
+
+  // ---------- service panel ----------
+  let SCENE = "shell", shellTab = "play";
+  document.getElementById("cfgMotion").textContent = reduceMotion ? "REDUCED" : "FULL";
+  document.getElementById("cfgSound").textContent = muted ? "OFF" : "ON";
+
+  function note(text) {
+    noteEl.textContent = text || "";
+    clearTimeout(note.t);
+    note.t = setTimeout(() => { noteEl.textContent = ""; }, 3200);
+  }
+
+  function applyBench(g) {
+    if (SAVE.owned.includes("cap")) g.cap += 30;
+    if (SAVE.owned.includes("charge")) g.refill = Math.round(g.refill * 1.6 * 10) / 10;
+    if (SAVE.owned.includes("rail")) g.maxStraps = 3;
+    if (SAVE.owned.includes("glass")) g.glassUp = true;
+    if (SAVE.owned.includes("combo")) g.comboWindow = 5.5;
+  }
+
+  function renderBench() {
+    benchListEl.innerHTML = "";
+    for (const [key, item] of Object.entries(R.BENCH)) {
+      const owned = SAVE.owned.includes(key);
+      const row = document.createElement("div");
+      row.className = "row" + (owned ? " owned" : "");
+      const left = document.createElement("div");
+      const nm = document.createElement("div"); nm.className = "nm"; nm.textContent = item.name;
+      const ds = document.createElement("div"); ds.className = "ds"; ds.textContent = item.desc;
+      left.append(nm, ds);
+      const leader = document.createElement("div");
+      leader.className = "leader";
+      const price = document.createElement("div");
+      price.className = "price"; price.textContent = owned ? "" : item.price + " SCRIP";
+      const act = document.createElement("button");
+      act.className = "btn";
+      if (owned) {
+        const stamp = document.createElement("span");
+        stamp.className = "stamp";
+        stamp.textContent = "FITTED";
+        row.append(left, leader, stamp);
+        benchListEl.append(row);
+        continue;
+      } else {
+        act.textContent = "BUY";
+        act.disabled = SAVE.wallet < item.price;
+        act.setAttribute("aria-label", "Buy " + item.name + " for " + item.price + " scrip");
+        act.addEventListener("click", () => {
+          const res = R.buy(SAVE, key);
+          if (res.ok) {
+            SAVE = res.save; persist(); renderShell("bench");
+            note("FITTED: " + item.name);
+            beep(660, 0.08, "triangle", 0.04, 880);
+          } else note(res.why === "funds" ? "NOT ENOUGH SCRIP." : "CANNOT FIT THAT.");
+        });
+      }
+      row.append(left, leader, price, act);
+      benchListEl.append(row);
+    }
+  }
+
+  function renderPlay() {
+    const cells = n => [0, 1, 2].map(k => "<i" + (k < n ? ' class="on"' : "") + "></i>").join("");
+    document.getElementById("rec1").innerHTML = cells(SAVE.best[0]);
+    document.getElementById("rec2").innerHTML = cells(SAVE.best[1]);
+    document.getElementById("rec3").innerHTML = cells(SAVE.best[2]);
+    document.getElementById("startLabel").textContent = "OPEN SHIFT " + String(startAt + 1).padStart(2, "0");
+    const last = (SAVE.history || [])[SAVE.history.length - 1];
+    const lastTotal = last && Array.isArray(last.stars) ? last.stars.reduce((a, b) => a + b, 0) : 0;
+    const cfg = SHIFTS[Math.min(startAt, SHIFTS.length - 1)];
+    document.getElementById("tgtHead").textContent = "TARGET · SHIFT " + String(startAt + 1).padStart(2, "0");
+    document.getElementById("t1").textContent = "$" + cfg.win;
+    document.getElementById("t2").textContent = "$" + cfg.two;
+    document.getElementById("t3").textContent = "$" + cfg.three;
+    document.getElementById("lastCoins").textContent = last ? "$" + last.coins : "—";
+    document.getElementById("lastStars").innerHTML = cells(lastTotal);
+    document.querySelectorAll("[data-last]").forEach(el => { el.hidden = !last; });
+    const left = Object.entries(R.BENCH).filter(([k]) => !SAVE.owned.includes(k));
+    const next = left.sort((a, b) => a[1].price - b[1].price)[0];
+    const nameEl = document.getElementById("nextName"), priceEl = document.getElementById("nextPrice");
+    const bar = document.getElementById("nextBar");
+    if (!next) {
+      nameEl.textContent = "FULLY FITTED";
+      priceEl.textContent = "—";
+      bar.style.width = "100%";
+    } else {
+      nameEl.textContent = next[1].name;
+      priceEl.textContent = SAVE.wallet >= next[1].price
+        ? next[1].price + " · READY"
+        : SAVE.wallet + " / " + next[1].price;
+      bar.style.width = Math.min(100, Math.round(SAVE.wallet / next[1].price * 100)) + "%";
+    }
+    const fl = document.getElementById("fittedList");
+    fl.textContent = SAVE.owned.length
+      ? SAVE.owned.map(k => R.BENCH[k].name).join(" · ")
+      : "NONE YET";
+    const lines = [
+      "NO OPERATOR LOGGED. GRAVITY TURNS EVERY TWELVE SECONDS. STRAP WHAT YOU CANNOT AFFORD TO LOSE.",
+      "ONE RUN LOGGED. THE MACHINE IS NOT IMPRESSED YET.",
+      "STILL HERE? THE STOCK IS NOT.",
+      "YOU HAVE A REGULAR'S HABIT. I RESPECT THAT.",
+      "THE LEDGER REMEMBERS EVERY RUN. SO DO I."
+    ];
+    const idx = SAVE.runs === 0 ? 0 : SAVE.runs === 1 ? 1 : SAVE.runs < 4 ? 2 : SAVE.runs < 8 ? 3 : 4;
+    document.getElementById("shellVoice").textContent = SAVE.owned.length === Object.keys(R.BENCH).length
+      ? "FULLY FITTED. THE WALLET WILL NOTICE."
+      : lines[idx];
+  }
+
+  function renderHistory() {
+    const hist = SAVE.history || [];
+    const spark = document.getElementById("spark");
+    const list = document.getElementById("history");
+    spark.innerHTML = ""; list.innerHTML = "";
+    if (!hist.length) {
+      for (let i = 0; i < 12; i++) {
+        const slot = document.createElement("i");
+        slot.className = "empty";
+        spark.append(slot);
+      }
+      document.getElementById("sparkMax").textContent = "";
+      document.getElementById("calib").textContent =
+        "FIRST STAR $" + SHIFTS[0].win + " — THE BAR IS SET. THE STOCK IS NOT.";
+      list.innerHTML = '<div class="hist-row"><span>—</span><span>NO RUNS YET</span><span></span></div>';
+      return;
+    }
+    const max = Math.max(...hist.map(h => h.coins), 1);
+    const sample = hist.slice(-10).map(h => h.coins).sort((a, b) => a - b);
+    const typical = sample[Math.floor(sample.length / 2)];
+    const bar = SHIFTS[0].win;
+    document.getElementById("calib").textContent = "TYPICAL RUN $" + typical + " · FIRST STAR $" + bar + " — " +
+      (typical >= bar ? "THE BAR IS BEHIND YOU. KEEP IT." : "THE BAR IS $" + (bar - typical) + " AHEAD. IT IS BEATABLE.");
+    document.getElementById("sparkMax").textContent = "$" + max;
+    const slots = 12, recent = hist.slice(-slots).reverse();
+    for (let i = 0; i < slots; i++) {
+      const bar = document.createElement("i");
+      const h = recent[i];
+      if (!h) { bar.className = "empty"; }
+      else {
+        bar.style.height = Math.max(3, Math.round(h.coins / max * 60)) + "px";
+        if (i === 0) bar.className = "top";
+      }
+      spark.append(bar);
+    }
+    hist.forEach((h, i) => {
+      const row = document.createElement("div");
+      row.className = "hist-row";
+      const n = document.createElement("span"); n.textContent = "#" + (SAVE.runs - i);
+      const c = document.createElement("span"); c.textContent = h.coins + " SCRIP";
+      const s2 = document.createElement("b"); s2.textContent = h.stars.reduce((a, b) => a + b, 0) + " ★";
+      row.append(n, c, s2);
+      list.append(row);
+    });
+  }
+
+  function renderLedger() {
+    const cells = [
+      ["BEST RUN", R.totalStars(SAVE) + " / 9"],
+      ["RUNS", SAVE.runs],
+      ["SERVED", SAVE.serves],
+      ["CAUGHT", SAVE.catches],
+      ["WALKOUTS", SAVE.walkouts],
+      ["FITTINGS", SAVE.owned.length + " / " + Object.keys(R.BENCH).length],
+      ["SHIFT 1", SAVE.best[0] + " ★"],
+      ["SHIFT 2", SAVE.best[1] + " ★"],
+      ["SHIFT 3", SAVE.best[2] + " ★"]
+    ];
+    ledgerEl.innerHTML = "";
+    for (const [k, v] of cells) {
+      const d = document.createElement("div");
+      const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v;
+      d.append(dt, dd);
+      ledgerEl.append(d);
+    }
+    const vEl = document.getElementById("ledgerVerdict");
+    if (vEl) vEl.textContent = SAVE.runs === 0 ? "" : "BEST RUN: " + verdict(R.totalStars(SAVE));
+    ledgerNoteEl.textContent = SAVE.runs === 0
+      ? "NO RUNS LOGGED. THE MACHINE IS WAITING."
+      : "THE MACHINE HAS LOGGED " + SAVE.runs + " RUN" + (SAVE.runs === 1 ? "" : "S") + ".";
+  }
+
+  function renderShell(tab) {
+    if (tab) shellTab = tab;
+    for (const b of shellEl.querySelectorAll(".tab")) {
+      const on = b.dataset.tab === shellTab;
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    }
+    for (const pane of shellEl.querySelectorAll(".pane")) pane.hidden = pane.id !== "pane-" + shellTab;
+    walletEl.textContent = SAVE.wallet;
+    document.getElementById("best").textContent = R.totalStars(SAVE);
+    document.getElementById("runs").textContent = SAVE.runs;
+    document.getElementById("fitted").textContent = SAVE.owned.length;
+    renderPlay();
+    if (shellTab === "bench") renderBench();
+    if (shellTab === "ledger") { renderLedger(); renderHistory(); }
+    syncScrollFade();
+  }
+
+  const bodyEl = shellEl.querySelector(".body");
+  function syncScrollFade() {
+    bodyEl.classList.toggle("more", bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight > 3);
+  }
+  bodyEl.addEventListener("scroll", syncScrollFade, { passive: true });
+  addEventListener("resize", () => { fitCanvas(); syncScrollFade(); });
+
+  function openShell(tab) {
+    SCENE = "shell";
+    shellEl.classList.remove("hidden");
+    if (G) G.title = true;
+    paused = true;
+    renderShell(tab || "play");
+    const active = shellEl.querySelector('.tab[aria-selected="true"]');
+    if (active) active.focus();
+  }
+
+  function closeShell() {
+    SCENE = "run";
+    shellEl.classList.add("hidden");
+  }
+
+  for (const b of shellEl.querySelectorAll(".tab")) {
+    b.addEventListener("click", () => renderShell(b.dataset.tab));
+    b.addEventListener("keydown", e => {
+      const tabs = [...shellEl.querySelectorAll(".tab")];
+      const i = tabs.indexOf(b);
+      let j = -1;
+      if (e.key === "ArrowRight") j = (i + 1) % tabs.length;
+      else if (e.key === "ArrowLeft") j = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === "Home") j = 0;
+      else if (e.key === "End") j = tabs.length - 1;
+      if (j >= 0) { e.preventDefault(); renderShell(tabs[j].dataset.tab); tabs[j].focus(); }
+    });
+  }
+
+  startRunBtn.addEventListener("click", () => { closeShell(); startGame(); });
+
+  document.getElementById("cfgExport").addEventListener("click", () => {
+    downloadCsv();
+    note("SESSION LOG EXPORTED.");
   });
 
+  document.getElementById("cfgSound").addEventListener("click", e => {
+    muted = !muted;
+    e.currentTarget.textContent = muted ? "OFF" : "ON";
+    note(muted ? "SOUND OFF." : "SOUND ON.");
+  });
+
+  document.getElementById("cfgMotion").addEventListener("click", e => {
+    reduceMotion = !reduceMotion;
+    e.currentTarget.textContent = reduceMotion ? "REDUCED" : "FULL";
+    note(reduceMotion ? "MOTION REDUCED." : "MOTION FULL.");
+  });
+
+  let resetArmed = false;
+  document.getElementById("cfgReset").addEventListener("click", e => {
+    if (!resetArmed) {
+      resetArmed = true;
+      e.currentTarget.textContent = "CONFIRM";
+      note("PRESS AGAIN TO WIPE SCRIP AND FITTINGS.");
+      setTimeout(() => { if (resetArmed) { resetArmed = false; e.currentTarget.textContent = "RESET"; } }, 3000);
+      return;
+    }
+    resetArmed = false;
+    e.currentTarget.textContent = "RESET";
+    SAVE = R.blankSave();
+    persist();
+    renderShell("config");
+    note("SAVE WIPED.");
+  });
+
+  loadSave();
   G = fresh();
   if (blind) {
-    startCard.classList.add("hidden");
+    closeShell();
     boot();
   } else {
-    startShift(startAt);
     G.title = true;
     paused = true;
+    openShell("play");
   }
   requestAnimationFrame(frame);
 
@@ -1246,10 +2475,18 @@
       gravity: G.gravity, next: G.next, timeToFlip: +G.timeToFlip.toFixed(2),
       coins: G.coins, served: G.served, strikes: G.strikes,
       shift: G.shift + 1, stars: [...G.stars], owned: [...G.owned], pick: G.pick ? [...G.pick] : null,
+      cam: { x: camX, y: camY },
+      audio: audioLevel(),
       shake: G.shake, hitStop: G.hitStop, particles: G.particles.length, title: !!G.title,
       len: SHIFT_LEN, cap: G.cap, refill: G.refill, maxStraps: G.maxStraps, glass: G.glass, comboWindow: G.comboWindow,
       charge: +G.charge.toFixed(1), chargeLock: +G.chargeLock.toFixed(2),
       combo: G.combo.count, maxCombo: G.maxCombo,
+      overdrive: G.overdrive, caught: G.caught, hintCatch: G.hintCatch,
+      earned: G.earned || 0, runCoins: G.run ? G.run.coins : 0,
+      wallet: SAVE.wallet, scene: SCENE, saved: SAVE.owned.slice(),
+      voice: G.voice ? { key: G.voice.key, text: G.voice.text, shown: +G.voice.shown.toFixed(1),
+                         queued: G.voice.queue.length } : null,
+      falling: G.items.filter(i => i.state === "falling").length,
       cracked: G.cracked.map(r => r.slice()),
       strapped: [...G.strapped], t: +G.t.toFixed(2), over: G.over, frameMs: +G.frameMs.toFixed(1),
       participant: G.participant, session: G.session, flipEvery: FLIP_EVERY,
@@ -1275,6 +2512,8 @@
     tick: sec => { const step = 1 / 60; for (let t = 0; t < sec; t += step) update(step); },
     strapShelf: s => { if (!G.strapped[s]) toggleStrap(s); },
     setCharge: v => { G.charge = Math.max(0, Math.min(R.CAP, v)); },
+    pickUpgrade: i => { if (G.pick && G.pick[i]) applyUpgrade(G.pick[i]); },
+    tryCatch: (x, y) => tryCatch({ x, y }),
     serveMatch: () => {
       for (const c of G.customers) {
         const it = G.items.find(i => i.state === "slot" && i.type === c.type);

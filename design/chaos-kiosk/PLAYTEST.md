@@ -97,6 +97,24 @@ Condition comparison (same participant, A vs B):
 | Everyone loses everything | Pace too fast or straps too weak | 12 s flips, cap 2; add restock between segments |
 | B is clearly more fun and not more confusing | Pace found | Use 8 s as the default and re-run once to confirm |
 
+## What the scripted runs showed (v1.0.6)
+
+Ten seeds × three shifts, a policy that serves every match, straps what is about
+to fall and catches what it can:
+
+| | catch off | catch on |
+|---|---|---|
+| avg coins / shift | 60.9 | 64.7 |
+| cracks, 30 shifts | 2 | 1 |
+| catches | 0 | 25 |
+| longest combo | ×2.0 | ×2.0 |
+| overdrive fired | 30/30 | 30/30 |
+
+Before this pass every shift landed at ~35 coins and 2 stars, shift 3 paid more
+than shift 1, and no combo past two was possible. The bot is near-perfect play
+(instant serving, perfect aim), so its 7/7/6 three-star rate is a ceiling, not a
+human expectation.
+
 ## Baseline numbers (v0, no humans, scripted policies)
 
 > Re-measure after the day-1 rebuild (charge, cracks, combo). The bars in the

@@ -19,13 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-The bundled fonts in greybox/fonts/ are NOT covered by the MIT license above.
-They are distributed under the SIL Open Font License 1.1:
-
-- Archivo, Copyright 2019 The Archivo Project Authors (Omnibus-Type)
-- IBM Plex Mono, Copyright 2017 IBM Corp.
-
-See https://openfontlicense.org/ for the full license text.

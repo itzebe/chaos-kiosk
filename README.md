@@ -1,85 +1,134 @@
 # Chaos Kiosk
 
-A vending-machine attendant game for **OpenGame Game Jam #1**.
+<img src="greybox/assets/cover.png" alt="Chaos Kiosk — the machine, its shelves and four products" width="760">
 
-> Gravity turns every twelve seconds. Strap what you cannot afford to lose.
+**Gravity turns every twelve seconds. Strap what you cannot afford to lose.**
 
-You are the attendant on a machine with four columns and three shelves, and every
-twelve seconds gravity picks a new direction. Anything unstrapped slides one slot
-and falls off the end. Strap everything and the clamp runs dry; strap nothing and
-the glass cracks. A cracked slot will not hold what you drop into it, and the
-customer who wanted that product walks out. Three walkouts and the shift is over.
+A one-file browser game for **OpenGame Game Jam #1**. You are the attendant on a
+vending machine that keeps turning over: every twelve seconds gravity picks a new
+direction, anything unstrapped slides one slot and falls, and a product that hits
+the glass cracks it. The clamp that holds the shelves runs on a charge. Strap
+everything and the clamp dies; strap nothing and the glass does.
 
-![Chaos Kiosk](greybox/assets/cover.png)
+**[Play it — chaos-kiosk.vercel.app](https://chaos-kiosk.vercel.app)** · no install, no login, no build step.
 
-## Play
+---
 
-**https://chaos-kiosk.vercel.app** — no install, no login.
+## The loop, in fifteen seconds
 
-Or open `greybox/index.html` — from a server **or straight off disk**. There is no
-build step, no dependency, and no network request after load.
+1. **Serve** the queue: drag stock from the tray onto the customer who wants it.
+2. **Strap** the shelves before the turn: `1` `2` `3` latch a row. A latched row
+   cannot fall.
+3. **Catch** what comes loose: click a falling product before it lands. It costs
+   clamp charge, but it saves the slot and the stock.
+4. **Survive three shifts** (45 / 50 / 55 s). Three walkouts and the shift ends.
 
-```bash
-python3 -m http.server 8000        # then open http://127.0.0.1:8000/greybox/
-```
+Then spend the scrip on permanent fittings and go again.
 
 ## Controls
 
 | Input | Action |
 |---|---|
 | Drag | move stock between slots; drop onto a customer to serve |
+| Click a falling product | catch it before it hits the glass — costs clamp charge by value |
 | `1` `2` `3`, or click a latch plate | engage / release a strap |
 | `1` / `2` | pick an upgrade between shifts |
 | `M` | sound on / off |
 | `R` | restart the run |
+| `Enter` | start a shift from the service sheet |
 
-Desktop only: the game is laid out at 960 × 600 logical pixels and scales down,
-but it is meant for a mouse and a keyboard.
+Desktop, mouse and keyboard, 960 × 600 logical pixels that scale to the window.
 
-## What is in it
+## Play it locally
 
-- Three shifts (45 / 50 / 55 s) with gravity cycling down / left / down / right,
-  and a three-second warning that stripes the column it will turn toward.
-- A charge economy: straps cost charge, charge refills on a delay, an empty clamp
-  releases every strap at once.
-- Customers with patience, combo payouts, cracked glass, strikes.
-- Five upgrades drafted two at a time between shifts.
-- Star scoring on a printed shift ticket, with a session log you can export.
+There is no build. The game is static files with no dependency and no network
+call after load — it runs from a server **or straight off disk**.
 
-## Layout
+```bash
+# straight off disk
+open greybox/index.html            # macOS   (xdg-open on Linux, start on Windows)
 
+# or served
+python3 -m http.server 8000        # then http://127.0.0.1:8000/greybox/
 ```
-greybox/            the game — one HTML file, a pure rule module, and its tests
-  index.html        renderer, input, audio synthesis, state
-  rules.js          pure rules: creep, charge, combo, payout, stars
-  rules.test.js     21 unit tests over the rule module
-  fonts/            Archivo 700 + IBM Plex Mono 500, woff2 subsets (29 KB)
-  assets/cover.png  jam cover, 1200 × 630
-design/chaos-kiosk/
-  BLUEPRINT.md      spec, tuning ranges, decision log D1–D16
-  GREYBOX.md        the playable grey box and what it taught
-  PLAYTEST.md       4-person session protocol and CSV export
-  SUBMISSION.md     jam page copy, requirements table, process disclosure
+
+## How it works
+
+- **Custom renderer, no library.** A hand-rolled perspective camera draws the
+  cabinet, shelves, stock and queue as solids with lit tops, shaded sides and
+  contact shadows on a single `<canvas>`.
+- **One HTML file** holds the renderer, input, audio and state. `rules.js` is a
+  separate pure module — creep, charge, combo, payout, stars — with no DOM, so the
+  economy is testable without a browser.
+- **Audio is synthesised at runtime**: oscillators, a filtered noise buffer, a
+  compressor and a hum. No samples, no tracks, nothing to download.
+- **Saves are local.** Scrip, fittings and the run ledger live in `localStorage`;
+  if storage is blocked the panel says so and runs on session memory.
+
+## For agents and machines
+
+| File | What it is for |
+|---|---|
+| [`llms.txt`](llms.txt) | the repo in one machine-readable page |
+| [`AGENTS.md`](AGENTS.md) | how to run, test and change this code without breaking it |
+| [`design/chaos-kiosk/`](design/chaos-kiosk/) | blueprint, greybox notes, playtest protocol, submission copy |
+| [`greybox/rules.js`](greybox/rules.js) | the pure rule module — the whole economy, ~200 lines |
+
+Machine-readable facts:
+
+```json
+{
+  "title": "Chaos Kiosk",
+  "jam": "OpenGame Game Jam #1",
+  "engine": "custom — hand-written JavaScript, Canvas 2D, no engine and no libraries",
+  "entry": "greybox/index.html",
+  "buildFolder": "greybox",
+  "dependencies": "none",
+  "network": "none after load",
+  "storage": "localStorage (optional, degrades to session memory)",
+  "tests": "node --test greybox/rules.test.js",
+  "license": "MIT (code and art), SIL OFL 1.1 (bundled fonts)"
+}
 ```
 
 ## Tests
 
 ```bash
-node --test greybox/rules.test.js     # 21 pass
+node --test greybox/rules.test.js    # 34 pass, 0 fail
 ```
 
-Browser checks (restart, combo, all three shifts, upgrades, glass, straps, frame
-timing, zero external requests) were run against a headless Chromium during
-development.
+The rule module is pure, so the tests run in Node with no browser and no shim.
+Browser behaviour — layout, input, audio level, frame timing, zero external
+requests — is checked against headless Chromium; see [`AGENTS.md`](AGENTS.md) for
+the exact recipes.
 
-## How it was made
+## Jam compliance
 
-Designed and built with **OpenHands**, an AI coding agent, against a written
-blueprint: five design critiques before any code, a playable grey box before any
-art, art and audio implemented against the blueprint's sections, and verification
-by test and measurement rather than by assumption. The full account, including
-what was cut and why, is in [`design/chaos-kiosk/SUBMISSION.md`](design/chaos-kiosk/SUBMISSION.md).
+Checked against the [OpenGame rules](https://opengame.io/rules), not asserted:
+
+| Requirement | Status |
+|---|---|
+| Static files, `index.html` at the root of the build folder | `greybox/` is the build folder; `greybox/index.html` is the entry |
+| Browser-native, no download, no plugin | plain HTML/CSS/JS, 4 files, no build step |
+| Any engine with a web export | custom engine, declared above and in `llms.txt` |
+| No payments, crypto, sign-in, email wall, ads or tracking | none in the build |
+| No API key in the build | no keys, no tokens, no third-party script |
+| No external requests | verified in headless Chromium: 0 requests off-origin |
+| Works at every size, responds to resize | verified at 1024×600, 1280×800, 1366×650, 1366×768, 1440×900 — 0 overflow, every page |
+| Fonts licensed for browser use and served to players | Archivo and IBM Plex Mono, SIL OFL 1.1; licence travels in `greybox/fonts/OFL.txt` |
+| Built during the jam | built 9–18 Dec 2026; the git history is the record |
+
+## Credits
+
+- **Design and code:** built with [OpenHands](https://app.all-hands.dev) against a
+  written blueprint — five design critiques before any code, a playable grey box
+  before any art, then art, audio and verification. The account is in
+  [`design/chaos-kiosk/SUBMISSION.md`](design/chaos-kiosk/SUBMISSION.md).
+- **Type:** Archivo (Omnibus-Type) and IBM Plex Mono (IBM), both under the SIL Open
+  Font License 1.1.
+- **Audio:** synthesised in the page. Nothing is sampled.
 
 ## License
 
-Code and art: MIT. Bundled fonts: SIL OFL 1.1, see [`LICENSE`](LICENSE).
+Code and art: **MIT** — see [`LICENSE`](LICENSE).
+Bundled fonts: **SIL OFL 1.1** — see [`greybox/fonts/OFL.txt`](greybox/fonts/OFL.txt).

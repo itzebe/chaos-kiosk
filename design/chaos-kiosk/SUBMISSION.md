@@ -56,10 +56,21 @@ earned convert to one, two or three stars, and a three-star shift has to be clea
 
 ### What is in it
 
-- Three shifts with separate tuning, star scoring, upgrade draft between them.
+- Three shifts with separate tuning (flip 11 / 10 / 9 s, delivery 3 / 2 / 1,
+  star bars scaled to each shift's opportunity), upgrade draft between them.
 - Twelve-product bag, shuffled per shift.
 - Gravity that cycles down / left / down / right, with a three-second warning
-  that stripes the column it is about to turn toward.
+  that stripes the column it is about to turn toward and outlines what it will
+  take.
+- **Catching**: a falling product can be clicked out of the air for clamp charge
+  priced by its value, saving the slot as well as the stock.
+- **Overdrive**: the last third of every shift speeds up — shorter flip, tighter
+  queue, klaxon.
+- **A service panel, not a single screen**: PLAY / BENCH / LEDGER / CONFIG, with
+  scrip earned every run and six permanent fittings to spend it on.
+- **A kiosk with opinions**: a DOT-matrix shift log comments on every catch,
+  crack, walkout and combo in the machine's own voice, the dial acts as its
+  face, and the run ends with its verdict on your stars.
 - Charge economy: straps cost charge, charge refills on a delay, an empty clamp
   releases every strap at once.
 - Five upgrades, two offered at a time.

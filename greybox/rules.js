@@ -122,12 +122,97 @@
     return 0;
   }
 
+  /**
+   * The bench: permanent fittings bought with scrip between runs.
+   * Prices are in scrip; a run pays roughly 100-250.
+   */
+  const BENCH = {
+    cap:    { price: 60,  name: "HEAVY CLAMPS",     desc: "+30 clamp charge" },
+    combo:  { price: 80,  name: "COMBO RELAY",      desc: "combo window +1.5 s" },
+    charge: { price: 100, name: "FAST CHARGE",      desc: "+60% clamp refill" },
+    glass:  { price: 110, name: "REINFORCED GLASS", desc: "first crack ignored" },
+    pay:    { price: 130, name: "NIGHT PAY",        desc: "+20% on every sale" },
+    rail:   { price: 150, name: "THIRD RAIL",       desc: "strap three rows" }
+  };
+
+  function blankSave() {
+    return { v: 1, wallet: 0, owned: [], best: [0, 0, 0], history: [], runs: 0, serves: 0, catches: 0, walkouts: 0 };
+  }
+
+  const int = (n, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(n) || 0)));
+
+  /** Accepts anything from storage and returns a save the game can trust. */
+  function migrate(raw) {
+    const out = blankSave();
+    if (!raw || typeof raw !== "object") return out;
+    out.wallet = int(raw.wallet, 0, 1e9);
+    out.runs = int(raw.runs, 0, 1e9);
+    out.serves = int(raw.serves, 0, 1e9);
+    out.catches = int(raw.catches, 0, 1e9);
+    out.walkouts = int(raw.walkouts, 0, 1e9);
+    if (Array.isArray(raw.best)) {
+      for (let i = 0; i < 3; i++) out.best[i] = int(raw.best[i], 0, 3);
+    }
+    if (Array.isArray(raw.owned)) {
+      out.owned = [...new Set(raw.owned)].filter(k => Object.prototype.hasOwnProperty.call(BENCH, k));
+    }
+    if (Array.isArray(raw.history)) {
+      out.history = raw.history.slice(0, 12).map(h => ({
+        coins: int(h && h.coins, 0, 1e9),
+        stars: [0, 1, 2].map(i => int(h && h.stars && h.stars[i], 0, 3))
+      }));
+    }
+    return out;
+  }
+
+  function buy(save, key) {
+    const item = BENCH[key];
+    if (!item) return { ok: false, why: "unknown", save };
+    if (save.owned.includes(key)) return { ok: false, why: "owned", save };
+    if (save.wallet < item.price) return { ok: false, why: "funds", save };
+    return {
+      ok: true,
+      why: "",
+      save: Object.assign({}, save, { wallet: save.wallet - item.price, owned: save.owned.concat(key) })
+    };
+  }
+
+  function earn(save, coins, stats) {
+    const s = stats || {};
+    const next = Object.assign({}, save, {
+      wallet: save.wallet + int(coins, 0, 1e9),
+      runs: save.runs + 1,
+      serves: save.serves + int(s.serves, 0, 1e9),
+      catches: save.catches + int(s.catches, 0, 1e9),
+      walkouts: save.walkouts + int(s.walkouts, 0, 1e9)
+    });
+    next.best = save.best.slice();
+    if (Array.isArray(s.best)) {
+      for (let i = 0; i < 3; i++) next.best[i] = Math.max(next.best[i] || 0, int(s.best[i], 0, 3));
+    }
+    next.history = [{
+      coins: int(coins, 0, 1e9),
+      stars: [0, 1, 2].map(i => int(s.best && s.best[i], 0, 3))
+    }].concat(save.history || []).slice(0, 12);
+    return next;
+  }
+
+  function totalStars(save) {
+    return (save.best || []).reduce((a, b) => a + b, 0);
+  }
+
   function payout(value, patienceFrac, multiplier) {
     const p = Math.max(0, Math.min(1, patienceFrac));
     return Math.round(value * (0.5 + 0.5 * p) * multiplier);
   }
 
   return {
+    BENCH,
+    blankSave,
+    migrate,
+    buy,
+    earn,
+    totalStars,
     creepRow,
     armClamps,
     chargeTick,

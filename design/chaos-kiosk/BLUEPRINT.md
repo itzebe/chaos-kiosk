@@ -1,6 +1,6 @@
 # Chaos Kiosk — Blueprint
 
-> **Version:** 1.0.5 · **Status:** Day 5 mix complete; barks cut · **Owner:** the builder
+> **Version:** 1.1.0 · **Status:** Rendered in 3D — the cabinet is a room, not a diagram · **Owner:** the builder
 > **Authority:** this file is the single source of truth for the game. Code,
 > art, copy and the pitch follow it. Where this file and any other document
 > disagree, this file wins and the other document is corrected.
@@ -137,11 +137,76 @@ Serving within 4 s of the previous serve multiplies the payout:
 `1.0 → 1.2 → 1.4 → 1.6 → 1.8 → 2.0`, capped. A walkout resets it to 1.0, and so
 does 4 s without a serve. The multiplier is visible next to the coin counter.
 
-### M7. Catch (stretch, day 4 only)
+### M7. Catch — shipped in v1.0.6
 
-While an item is falling (0.5 s), clicking it catches it. The item attaches to
-the cursor and must be placed in an empty slot within 2 s or it is lost. If the
-schedule slips, this is cut without a version bump; it is marked *stretch*.
+The crack now happens when the product **hits the glass**, not when the flip
+fires. A falling product can be clicked on the way out: it lands in the nearest
+free slot and the slot survives. Cost is per product —
+`6 + 3 × value`, so a tonic (30) costs more than a strap (25) and chips (12)
+cost less. Catching is the emergency, the strap is the plan.
+
+The window is ~0.5 s of travel and the cursor becomes a crosshair while anything
+is catchable. If the board is full or the charge is short, the catch is refused
+with a thud and the product is lost — the player hears the difference.
+
+### M7b. Overdrive — shipped in v1.0.6
+
+At 68 % of every shift the machine speeds up: flip interval × 0.7 (floor 5.5 s),
+the next flip pulled in, the customer queue tightened. Announced with a klaxon,
+a flashing OVERDRIVE strip and a shake. This is the per-shift spike that the
+flat 45/50/55 s lengths never produced.
+
+### M7c. The kiosk speaks — shipped in v1.0.7
+
+The machine is a character. A DOT-matrix **SHIFT LOG** sits under the customer
+queue and types out one deadpan line at a time (46 chars/s, 2.4 s hold, then
+the next from a queue of two). Lines are event-driven: shift start, catch,
+missed catch, crack, second crack, walkout, three-in-a-row, five-in-a-row,
+overdrive, dry clamp, glass saved, first strap, ten seconds left, and the shift
+report. Arrays of variants rotate so the same line does not repeat back to back.
+
+Priority rules: overdrive, second crack, missed catch and ten-seconds pre-empt a
+line in progress; everything else waits in the queue and is dropped rather than
+stacked. A 1.4 s cooldown stops the log from chattering during a fast serve run.
+`prefers-reduced-motion` shows lines instantly instead of typing them.
+
+The dial doubles as the machine's face: it dilates on a catch and squashes on a
+crack. Each flip plays a four-note motif (0-7-3-10 semitones from 196 Hz) that
+transposes down to 147 Hz in overdrive, so the same figure sours when the
+machine overheats. The run report ends with the machine's verdict on your total
+stars. None of this is required to play; it is the game's voice.
+
+### M7d. Service mode — shipped in v1.0.8
+
+The game is no longer one screen. It opens on the kiosk's own service panel, an
+opaque 960×600 surface with four tabs and a footer that reports save state.
+
+- **PLAY** — wordmark, the pitch, best/runs/fittings, START RUN, a controls
+  block, and a live sidebar: the star record per shift and the cheapest fitting
+  you have not bought, with a progress bar against your wallet. The machine
+  addresses you under it, with the line chosen by your run count.
+- **BENCH** — six permanent fittings priced 60–150. Owned rows read FITTED and
+  are disabled; unaffordable rows are disabled with a dim price. Buying spends
+  scrip, persists, and refits the row immediately.
+- **LEDGER** — best run, runs, served, caught, walkouts, fittings, per-shift
+  stars, a bar chart of the last ten runs (newest in ochre) and the list under
+  it, then the machine's verdict on your best total.
+- **CONFIG** — sound, motion, reset (two-step confirm), session-log export, the
+  AI disclosure, and the build line.
+
+**Economy.** A full run pays 150–210 scrip in simulated play (measured over six
+seeds: 168–204). Six fittings cost 630 in total, so a full fit-out is roughly
+four runs. Prices were cut from an initial 120–220 after a run measured 46 and
+bought nothing.
+
+**Persistence.** `localStorage` under `chaos-kiosk-save-v1`, validated by
+`R.migrate` on every load: unknown fittings dropped, duplicates collapsed,
+counters coerced to non-negative integers, history capped at ten. Storage
+failure is caught and surfaced as `SAVE UNAVAILABLE · SESSION ONLY` rather than
+thrown; the game runs normally from `file://`.
+
+**Fittings are applied at run start** in `applyBench`, so a purchase takes
+effect on the next run, never mid-shift.
 
 ### M8. Delivery on rest flips
 
@@ -166,11 +231,16 @@ SHIFT: running → results → (next shift)
 Eight shifts. Each one adds exactly one new pressure. Nothing is carried over
 between shifts except upgrades.
 
-| Shift | Length | Flip | New pressure | 1★ / 2★ / 3★ coins |
-|---|---|---|---|---|
-| 1 | 45 s | 12 s | Teach: serve, flip, crack | 14 / 30 / 42 |
-| 2 | 50 s | 12 s | Charge pressure; longer shift | 12 / 28 / 40 |
-| 3 | 55 s | 11 s | Faster flips, three dangerous ones | 16 / 32 / 46 |
+| Shift | Length | Flip | Spawn | Restock | 1★ / 2★ / 3★ coins |
+|---|---|---|---|---|---|
+| 1 | 45 s | 11 s | 6.5 s | 3 | 18 / 28 / 36 |
+| 2 | 50 s | 10 s | 5.5 s | 2 | 32 / 52 / 64 |
+| 3 | 55 s | 9 s | 5.0 s | 1 | 42 / 70 / 84 |
+
+Bars are set from measured bot play (10 seeds × 3 shifts, catch on and off): a
+near-perfect player 3-stars 7 / 7 / 6 of 10 shifts, so a human lands 1-2 stars
+and 3 stars stays a mastery goal. Restock falls 3 → 2 → 1 so stock, not the
+clock, is what runs out.
 | 4 | 60 s | 11 s | Picky customer (one type only, half patience) | TBD |
 | 5 | 60 s | 10 s | Bulk customer (two items, one trip) | TBD |
 | 6 | 65 s | 10 s | Browser (leaves in 6 s if unserved) | TBD |
@@ -449,6 +519,88 @@ team, playtest simulation, head-to-head, originality audit, critique, and
 adjudication. Forty-one outputs. Gemini key A is quota-exhausted and MiniMax
 rejects its key, so the panel is five endpoints, not eight.
 
+**D17 — The score measured attendance, not skill.** Simulated play across ten
+seeds showed every shift landing at ~35 coins and 2 stars: shift 3 paid *more*
+than shift 1 because it is longer and spawns faster, so thresholds were flat
+while opportunity was not. Bars are now per-shift and scaled to opportunity
+(18/28/36, 32/52/64, 42/70/84). (v1.0.6)
+
+**D18 — Stock, not time, is the resource.** Serving was free and unlimited
+because nothing ever left the shelf. Restock now falls 3 → 2 → 1 per delivery,
+and 72 % of customers ask for something actually on the board, so scarcity bites
+without becoming a dice roll. (v1.0.6)
+
+**D19 — Catching is priced by value, not flat.** At a flat 12 the catch simply
+replaced the strap: the bot caught everything and never cracked a slot. Pricing
+it at `6 + 3 × value` keeps the strap as the plan and the catch as the emergency.
+Measured: catches 34 → 25, cracks 0 → 1 per 30 shifts. (v1.0.6)
+
+**D20 — Combo was dead code.** The window was 4 s and customers spawn every 6 s,
+so no chain past two was possible and the multiplier never exceeded ×1.2. Window
+is 6 s; chains of five (×2.0) now occur in every measured shift. (v1.0.6)
+
+**D21 — Personality is the cheapest memorable thing.** A jam judge sees a
+competent grey machine and forgets it. The same machine with opinions is
+retellable in one sentence. The shift log costs no assets, no TTS and no
+external requests, teaches the mechanics by commenting on them, and gives the
+demo its voice inside the first ten seconds. (v1.0.7)
+
+**D22 — The motif replaces the flip blip.** A single 0.16 s sine per flip is
+sound, not music. Four notes on a fixed figure (0-7-3-10) give the flip an
+identity, and dropping it to 147 Hz in overdrive signals the speed change
+without a new asset. (v1.0.7)
+
+**D27 — The game is drawn in 3D, not illustrated in 2D.** The scene is a
+hand-rolled perspective renderer: one camera at z = 900, a projection `s = fov /
+(camZ - z)`, and a `box3` primitive that paints a top face, one side face and a
+front face in three shades of one colour. No library, no shader, no network; it
+is 60 lines and it runs at 16.67 ms. The cabinet gains a cavity, shelves with
+depth, a glass with two reflection bands, a hazard skirt and a service tray; the
+stock becomes prisms standing on those shelves with contact shadows; the queue
+becomes three lit niches behind a counter. Gameplay never leaves the z = 0
+plane, so physics and hit-testing are unchanged: the pointer is inverse-
+projected once and everything downstream keeps working in world units. (v1.1.0)
+
+**D28 — Reference, not imitation.** *Arcade Paradise* earns its loop by making
+the player do the chore before the reward and then letting the space visibly
+grow; *Supermarket Simulator* makes every sale a visible step and keeps the
+routine legible in low-poly 3D. Both lessons are applied as structure, not as
+art: the bench sells fittings that change the machine you look at, and the
+camera holds a lit, readable diorama so a stranger understands the scene in one
+glance. Nothing is copied — the palette, type and voice remain this game's.
+(v1.1.0)
+
+**D29 — Teach in the machine's voice, once.** A first-time player gets three
+lines in the shift log at 1.2 s, 6.5 s and 12.5 s — drag to serve, strap with
+1/2/3, click a falling product. They fire only when `SAVE.runs === 0`, so they
+never repeat, and they use the same deadpan register as everything else instead
+of a modal tutorial. (v1.1.0)
+
+**D25 — The panel is a document, not a dashboard.** The first service panel was a
+dark rectangle with underlined tabs, a wide-tracked wordmark and a yellow CTA —
+indistinguishable from any indie menu. It is now the machine's own work order: a
+sheet of cream thermal paper clipped inside the service bay, numbered index tabs,
+dotted leaders, rubber stamps, punch holes and a perforated bottom edge. The
+language is the run report's, so the two surfaces rhyme instead of competing,
+and the panel is legible as *this* game's paperwork. Ink on paper measures
+14.19:1; the secondary grey 6.06:1; the oxide accent 6.01:1. (v1.0.9)
+
+**D26 — The machine is lit.** Its interior was `#1D2021`, one step from the room,
+so it read as a wireframe. It is now `#22282A` with a warm wash falling from the
+top of the cabinet and a contact shadow under the base: the same drawing, read as
+an object. (v1.0.9)
+
+**D23 — Structure beats a longer single screen.** A judge who sees one canvas
+reads a demo; one who sees PLAY / BENCH / LEDGER / CONFIG reads a game. The
+panel is the kiosk's own maintenance interface, so the structure costs no new
+identity. Tabs are real buttons with a roving tabindex, arrow-key support and a
+visible focus ring, which a canvas menu could not have. (v1.0.8)
+
+**D24 — Progression must be earned and visible.** Scrip is the coins you already
+collect, banked at the end of a run and spent on permanent fittings; nothing is
+granted. The PLAY sidebar always names the cheapest fitting you are missing and
+how close your wallet is, so the next goal is never a mystery. (v1.0.8)
+
 ---
 
 ## 14. Tuning ranges (no version bump inside these)
@@ -471,6 +623,23 @@ rejects its key, so the panel is five endpoints, not eight.
 | Crack penalty | slot + walkout | slot + walkout |
 
 ---
+
+**D28 — A fitting you buy is a fitting you can see.** The bench sells six
+fittings, and every one of them now changes the machine's body: heavy clamps put
+a steel bar with bolts across each shelf front, the third rail adds a rail with
+three stops on the right frame, fast charge adds a charge column on the left
+frame that fills as the clamp charges, reinforced glass adds a wire grid and
+corner brackets, the combo relay is a box on the header with a pulsing LED, and
+night pay is a sticker on the glass. The reason is *Arcade Paradise*: its loop
+lands because the space visibly grows. A purchase that only changes a number is
+not a purchase, it is a menu. The fittings are drawn from `SAVE.owned ∪ G.owned`
+so a run pick shows immediately and a bench buy shows on the next run.
+
+**D29 — The camera is not locked off.** The aim drifts up to six pixels with the
+pointer and breathes on a slow sine. Under an aim change near objects barely
+move, so the cabinet holds still while the room slides behind it: the scene has
+motion without the input mapping ever moving under the player's hand. Reduced
+motion turns the drift off entirely.
 
 ## 15. Open questions
 
