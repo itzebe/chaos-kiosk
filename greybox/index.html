@@ -61,11 +61,16 @@
     box-shadow: inset 0 0 0 2px var(--cream), inset 0 0 0 3px var(--ink);
   }
   .body { flex: 1; min-height: 0; overflow: auto; padding: 13px 22px 2px; display: flex; flex-direction: column; }
+  .body::after {
+    content: ""; position: sticky; bottom: 0; flex: 0 0 26px; margin-top: -26px; pointer-events: none;
+    background: linear-gradient(rgba(237, 230, 214, 0), var(--cream)); opacity: 0; transition: opacity .15s;
+  }
+  .body.more::after { opacity: 1; }
   .pane:not([hidden]) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .pane[hidden] { display: none; }
   .spread { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr); gap: 22px; align-items: stretch; }
   .elev { margin: 0; }
-  .elev svg { display: block; margin: 0 auto; height: clamp(190px, 22.5vw, 292px); width: auto; max-width: 100%; color: var(--ink); }
+  .elev svg { display: block; margin: 0 auto; height: clamp(180px, 21vw, 268px); width: auto; max-width: 100%; color: var(--ink); }
   .elev figcaption {
     display: flex; justify-content: space-between; margin-top: 2px;
     font-size: clamp(7px, .85vw, 8px); letter-spacing: .2em; color: #6E6259;
@@ -105,8 +110,8 @@
   .ticket .bar { margin: 0 9px 7px; }
   .ticket .fitted-list { padding: 0 9px 6px; }
   .stub {
-    margin-top: auto; display: flex; align-items: center; gap: 9px; width: 100%; border: 0;
-    border-top: 1.5px dashed var(--ink); background: transparent; padding: 9px 9px; cursor: pointer;
+    margin: 0; display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; border: 0;
+    border-top: 1.5px dashed var(--ink); background: transparent; padding: 11px 22px 9px; cursor: pointer;
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(10px, 1.2vw, 12px);
     letter-spacing: .18em; color: var(--ink); text-align: left;
   }
@@ -144,7 +149,7 @@
   .ledger dd { margin: 5px 0 0; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(13px, 1.8vw, 18px); letter-spacing: .04em; }
   .foot {
     display: flex; justify-content: space-between; align-items: center; gap: 12px;
-    padding: 7px 22px 11px; border-top: 1px dashed #B9AE99;
+    padding: 7px 22px 11px; border-top: 1px solid #D8CFBC;
     color: #6E6259; font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .16em;
   }
   .shell-note { color: #8E3B2C; }
@@ -153,11 +158,11 @@
   .bar { height: 7px; background: #D8CFBC; margin-top: 8px; }
   .bar i { display: block; height: 7px; background: #8E3B2C; width: 0; }
   .fitted-list { font-size: clamp(7.5px, .9vw, 8.5px); line-height: 1.7; letter-spacing: .1em; color: #5A5350; }
-  .voice {
-    color: #8E3B2C; font-size: clamp(8px, .95vw, 9.5px); letter-spacing: .16em;
-    margin: auto 0 0; padding-top: 9px; border-top: 1px solid #D8CFBC;
+  .remark {
+    color: #8E3B2C; font-size: clamp(7.5px, .9vw, 9px); letter-spacing: .13em; line-height: 1.65;
+    margin: 0; padding: 2px 9px 9px;
   }
-  .voice::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
+  .remark::before { content: "UNIT 07 SAYS — "; color: #6E6259; letter-spacing: .2em; }
   .spark-wrap { position: relative; }
   .spark-max { position: absolute; top: -4px; right: 0; font-size: clamp(7px, .85vw, 8px); letter-spacing: .14em; color: #6E6259; }
   .spark { position: relative; display: flex; align-items: flex-end; gap: 6px; height: 62px; margin: 4px 0 12px; border-bottom: 1px solid var(--ink); }
@@ -174,8 +179,7 @@
     .elev svg { height: 178px; }
     .ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .fld { padding: 2px 9px; }
-    .sec-detail { display: none; }
-    .stub { position: sticky; bottom: 0; background: var(--cream); box-shadow: 0 -7px 12px -7px rgba(23, 25, 26, .3); }
+    .stub { padding: 11px 14px 9px; }
   }
   @media (max-width: 720px) {
     #shell { position: fixed; inset: 0; padding: 6px; border: 0; }
@@ -303,10 +307,10 @@
               <div class="ticket-sec sec-detail" data-last>LAST RUN</div>
               <div class="fld sec-detail" data-last><span>BANKED</span><span class="dots"></span><b id="lastCoins">—</b></div>
               <div class="fld sec-detail" data-last><span>EARNED</span><span class="dots"></span><b class="stars" id="lastStars"></b></div>
-              <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK</span></button>
+              <div class="ticket-sec">REMARKS</div>
+              <p class="remark" id="shellVoice"></p>
             </div>
           </div>
-          <p class="voice" id="shellVoice"></p>
         </section>
 
         <section class="pane" id="pane-bench" role="tabpanel" aria-labelledby="tab-bench" hidden>
@@ -326,6 +330,7 @@
           <p class="spark-cap">SCRIP PER RUN · NEWEST LEFT · LAST 12</p>
           <div id="history"></div>
           <p class="hint" id="ledgerVerdict"></p>
+          <p class="hint" id="calib"></p>
           <p class="hint" id="ledgerNote"></p>
         </section>
 
@@ -339,6 +344,7 @@
           <p class="hint">BUILD 1.1.0 · ONE HTML FILE · NO EXTERNAL REQUESTS</p>
         </section>
       </div>
+      <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK</span></button>
       <div class="foot">
         <span id="shellNote" class="shell-note" role="status" aria-live="polite"></span>
         <span id="saveState">SAVE OK</span>
@@ -2246,6 +2252,11 @@
       return;
     }
     const max = Math.max(...hist.map(h => h.coins), 1);
+    const sample = hist.slice(-10).map(h => h.coins).sort((a, b) => a - b);
+    const typical = sample[Math.floor(sample.length / 2)];
+    const bar = SHIFTS[0].win;
+    document.getElementById("calib").textContent = "TYPICAL RUN $" + typical + " · FIRST STAR $" + bar + " — " +
+      (typical >= bar ? "THE BAR IS BEHIND YOU. KEEP IT." : "THE BAR IS $" + (bar - typical) + " AHEAD. IT IS BEATABLE.");
     document.getElementById("sparkMax").textContent = "$" + max;
     const slots = 12, recent = hist.slice(-slots).reverse();
     for (let i = 0; i < slots; i++) {
@@ -2311,7 +2322,15 @@
     renderPlay();
     if (shellTab === "bench") renderBench();
     if (shellTab === "ledger") { renderLedger(); renderHistory(); }
+    syncScrollFade();
   }
+
+  const bodyEl = shellEl.querySelector(".body");
+  function syncScrollFade() {
+    bodyEl.classList.toggle("more", bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight > 3);
+  }
+  bodyEl.addEventListener("scroll", syncScrollFade, { passive: true });
+  addEventListener("resize", syncScrollFade);
 
   function openShell(tab) {
     SCENE = "shell";
