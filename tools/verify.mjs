@@ -52,13 +52,19 @@ const page = await browser.newPage();
 const errors = [], offOrigin = [];
 page.on("pageerror", e => errors.push(String(e)));
 page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+// Off-origin means "not the document's own origin", so the same check works
+// against file:// (origin "null") and against the deployed site.
+const originOf = u => { try { return new URL(u).origin; } catch { return "bad-url"; } };
+let home = originOf(url);   // set before navigation, or the document request counts as off-origin
 page.on("request", r => {
   const u = r.url();
-  if (!u.startsWith("file:") && !u.startsWith("data:") && !u.startsWith("blob:")) offOrigin.push(u);
+  if (u.startsWith("data:") || u.startsWith("blob:")) return;
+  if (originOf(u) !== home) offOrigin.push(u);
 });
 
 await page.setViewport({ width: 1280, height: 800 });
 await page.goto(url, { waitUntil: "load" });
+home = originOf(page.url());
 await page.evaluate(s => localStorage.setItem("chaos-kiosk-save-v1", JSON.stringify(s)), SEED);
 await page.reload({ waitUntil: "load" });
 
