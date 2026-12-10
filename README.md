@@ -50,6 +50,10 @@ but it is meant for a mouse and a keyboard.
 - **Rendered in 3D.** A hand-rolled perspective camera and a `box3` primitive
   draw the cabinet, its shelves, the stock and the queue as solids with lit
   tops, shaded sides and contact shadows. No library, no network, still one file.
+- **QA switches.** `?blind=1` skips the panel, `?shift=0..2` starts at a shift,
+  `?seed=N` fixes the stock, `?flip=SEC` overrides the flip interval and
+  `?len=SEC` shortens a shift for automated runs. None of them change the
+  shipped defaults.
 - **Service mode.** The game opens on the kiosk's own work order — a sheet clipped
   inside the service bay, with four numbered tabs: PLAY, BENCH, LEDGER, CONFIG. Every run pays scrip into a saved wallet; the BENCH sells six permanent
   fittings (heavier clamps, a third rail, reinforced glass, a longer combo window,
