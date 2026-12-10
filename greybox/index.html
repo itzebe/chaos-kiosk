@@ -839,6 +839,8 @@
   }
   function pointerMove(e) {
     if (!G) return;
+    const at = toScreen(e);
+    mx = at.x; my = at.y;
     const p = toLogical(e);
     if (G.over) {
       const sp = toScreen(e);
@@ -1113,13 +1115,23 @@
   const CAMZ = 900, FOV = 850, VPX = 480, VPY = 52;
   const S0 = FOV / CAMZ;
   const MZ0 = -72, MZ1 = 58;
+  let camX = VPX, camY = VPY, camTX = VPX, camTY = VPY, mx = 480, my = 300;
 
   function P(x, y, z) {
     const s = FOV / (CAMZ - z);
-    return { x: VPX + (x - VPX) * s, y: VPY + (y - VPY) * s, s: s };
+    return { x: camX + (x - camX) * s, y: camY + (y - camY) * s, s: s };
   }
   function toWorldPt(sx, sy) {
-    return { x: VPX + (sx - VPX) / S0, y: VPY + (sy - VPY) / S0 };
+    return { x: camX + (sx - camX) / S0, y: camY + (sy - camY) / S0 };
+  }
+  // The aim drifts a few pixels with the pointer and breathes on its own. Under
+  // an aim change near objects barely move, so the cabinet holds still while the
+  // room slides behind it: motion without touching the input mapping.
+  function stepCamera() {
+    camTX = VPX + (mx - 480) * 0.010 + (reduceMotion ? 0 : Math.sin(G.t * 0.33) * 1.6);
+    camTY = VPY + (my - 300) * 0.006 + (reduceMotion ? 0 : Math.cos(G.t * 0.27) * 1.0);
+    camX += (camTX - camX) * 0.06;
+    camY += (camTY - camY) * 0.06;
   }
   function shade(hex, f) {
     const n = parseInt(hex.slice(1), 16);
@@ -1487,9 +1499,88 @@
     ctx.fillStyle = C.cream; ctx.fillRect(tag.x - 46, tag.y - 9, 92, 13);
     ctx.fillStyle = C.ink; ctx.font = fDisp(7); ctx.textAlign = "center";
     ctx.fillText("SERVICE TRAY", tag.x, tag.y + 1);
+    drawFittings();
+  }
+
+  // Fittings are bought at the bench, so they have to be visible on the machine:
+  // an upgrade you cannot see is a number, not a purchase.
+  function drawFittings() {
+    const fitted = k => SAVE.owned.includes(k) || G.owned.includes(k);
+    const M = MACHINE, x0 = M.x, x1 = M.x + M.w, y0 = M.y, y1 = M.y + M.h;
+    const ox0 = 78, ox1 = 622, oy0 = 124, oy1 = 512;
+
+    if (fitted("cap")) {
+      for (let s = 0; s < 3; s++) {
+        const y = SHELF_Y[s];
+        poly([P(84, y - 12, 31), P(616, y - 12, 31), P(616, y - 2, 31), P(84, y - 2, 31)], "#8A9793");
+        poly([P(84, y - 2, 31), P(616, y - 2, 31), P(616, y + 1, 31), P(84, y + 1, 31)], "#4A5453");
+        for (const bx of [118, 300, 482, 592]) {
+          const b = P(bx, y - 7, 32);
+          ctx.fillStyle = "#D5DCD8";
+          ctx.beginPath(); ctx.arc(b.x, b.y, 2.4 * b.s, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+
+    if (fitted("rail")) {
+      box3(628, 132, MZ1, 648, 498, MZ1 + 8, "#5F6C69");
+      for (const y of SHELF_Y) {
+        poly([P(624, y - 16, MZ1 + 9), P(652, y - 16, MZ1 + 9), P(652, y - 4, MZ1 + 9), P(624, y - 4, MZ1 + 9)], C.ochre);
+      }
+    }
+
+    if (fitted("charge")) {
+      poly([P(52, 150, MZ1 + 2), P(70, 150, MZ1 + 2), P(70, 470, MZ1 + 2), P(52, 470, MZ1 + 2)], "#1A2021");
+      const frac = Math.max(0, Math.min(1, G.charge / Math.max(1, G.cap)));
+      const top = 470 - 320 * frac;
+      poly([P(54, top, MZ1 + 3), P(68, top, MZ1 + 3), P(68, 468, MZ1 + 3), P(54, 468, MZ1 + 3)],
+        G.chargeLock > 0 ? C.oxide : C.ochre);
+      ctx.fillStyle = "#6B7A78"; ctx.font = fMono(6); ctx.textAlign = "center";
+      const cl = P(61, 140, MZ1 + 4);
+      ctx.save(); ctx.translate(cl.x, cl.y); ctx.rotate(-Math.PI / 2);
+      ctx.fillText("CHARGE", 0, 0); ctx.restore();
+    }
+
+    if (fitted("glass")) {
+      ctx.strokeStyle = "rgba(196,214,210,.13)"; ctx.lineWidth = 1;
+      for (let x = ox0 + 68; x < ox1; x += 90) {
+        const a = P(x, oy0, MZ1 + 1), b = P(x, oy1, MZ1 + 1);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      for (let y = oy0 + 78; y < oy1; y += 96) {
+        const a = P(ox0, y, MZ1 + 1), b = P(ox1, y, MZ1 + 1);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      const br = 26;
+      for (const [cx, cy, dx, dy] of [[ox0, oy0, 1, 1], [ox1, oy0, -1, 1], [ox0, oy1, 1, -1], [ox1, oy1, -1, -1]]) {
+        const a = P(cx, cy, MZ1 + 2), b = P(cx + br * dx, cy, MZ1 + 2), c = P(cx, cy + br * dy, MZ1 + 2);
+        ctx.strokeStyle = "#9BA8A4"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
+      }
+    }
+
+    if (fitted("combo")) {
+      box3(462, 96, MZ1, 512, 118, MZ1 + 10, "#2E3636");
+      const led = P(487, 107, MZ1 + 11);
+      const on = 0.45 + 0.55 * Math.abs(Math.sin(G.t * 4));
+      ctx.globalAlpha = on; ctx.fillStyle = C.ochre;
+      ctx.beginPath(); ctx.arc(led.x, led.y, 3.2 * led.s, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    if (fitted("pay")) {
+      const q = P(ox1 - 6, oy1 - 26, MZ1 + 3);
+      ctx.save();
+      ctx.translate(q.x, q.y); ctx.rotate(-0.06);
+      ctx.fillStyle = C.ochre; ctx.fillRect(-34, -10, 68, 20);
+      ctx.fillStyle = C.ink; ctx.font = fDisp(8); ctx.textAlign = "center";
+      ctx.fillText("PAY +20%", 0, 3);
+      ctx.restore();
+    }
   }
 
   function draw() {
+    stepCamera();
     ctx.clearRect(0, 0, W, H);
     ctx.save();
     if (G.shake > 0) ctx.translate((Math.random() - 0.5) * 7, (Math.random() - 0.5) * 5);
@@ -1594,6 +1685,8 @@
     return "THE WALLET HAS FILED A COMPLAINT.";
   }
 
+  const fittingName = k => (UPGRADES[k] || R.BENCH[k] || { name: k }).name;
+
   function cardRect(i) { return { x: 210 + i * 286, y: 280, w: 266, h: 104 }; }
   function serviceBtnRect() { return { x: 370, y: 356, w: 220, h: 34 }; }
 
@@ -1675,7 +1768,8 @@
       ctx.fillStyle = C.ochre; ctx.font = fMono(11);
       ctx.fillText(verdict(total), 480, T.y + 214);
       ctx.fillStyle = C.ink; ctx.font = fMono(10);
-      ctx.fillText(G.owned.length ? "UPGRADES: " + G.owned.map(k => UPGRADES[k].name).join(" · ") : "NO UPGRADES", 480, T.y + 244);
+      const fittedList = [...new Set([...SAVE.owned, ...G.owned])];
+      ctx.fillText(fittedList.length ? "FITTED: " + fittedList.map(fittingName).join(" · ") : "NO FITTINGS", 480, T.y + 244);
       const earned = G.earned || G.run.coins;
       ctx.fillStyle = C.ochre; ctx.font = fMono(12);
       ctx.fillText("+" + earned + " SCRIP BANKED", 480, T.y + 262);

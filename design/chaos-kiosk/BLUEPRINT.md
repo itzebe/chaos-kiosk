@@ -624,6 +624,23 @@ how close your wallet is, so the next goal is never a mystery. (v1.0.8)
 
 ---
 
+**D28 — A fitting you buy is a fitting you can see.** The bench sells six
+fittings, and every one of them now changes the machine's body: heavy clamps put
+a steel bar with bolts across each shelf front, the third rail adds a rail with
+three stops on the right frame, fast charge adds a charge column on the left
+frame that fills as the clamp charges, reinforced glass adds a wire grid and
+corner brackets, the combo relay is a box on the header with a pulsing LED, and
+night pay is a sticker on the glass. The reason is *Arcade Paradise*: its loop
+lands because the space visibly grows. A purchase that only changes a number is
+not a purchase, it is a menu. The fittings are drawn from `SAVE.owned ∪ G.owned`
+so a run pick shows immediately and a bench buy shows on the next run.
+
+**D29 — The camera is not locked off.** The aim drifts up to six pixels with the
+pointer and breathes on a slow sine. Under an aim change near objects barely
+move, so the cabinet holds still while the room slides behind it: the scene has
+motion without the input mapping ever moving under the player's hand. Reduced
+motion turns the drift off entirely.
+
 ## 15. Open questions
 
 | # | Question | Decide by | Default if undecided |
