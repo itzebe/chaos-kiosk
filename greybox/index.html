@@ -8,7 +8,9 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Chaos Kiosk">
 <meta property="og:description" content="A vending-machine attendant game. Gravity turns every twelve seconds. Strap what you cannot afford to lose.">
-<meta property="og:image" content="assets/cover.png">
+<meta property="og:image" content="https://chaos-kiosk.vercel.app/assets/cover.png">
+<meta property="og:url" content="https://chaos-kiosk.vercel.app/">
+<meta property="og:site_name" content="Chaos Kiosk">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317191A'/%3E%3Crect x='10' y='7' width='12' height='18' fill='%23C05B45'/%3E%3Crect x='10' y='14' width='12' height='5' fill='%23EDE6D6'/%3E%3C/svg%3E">
 <title>Chaos Kiosk</title>
@@ -53,8 +55,9 @@
     background: var(--cream); color: var(--ink); box-shadow: 0 18px 36px rgba(0, 0, 0, .6);
   }
   .sheet-head { display: flex; align-items: flex-start; gap: 16px; padding: 13px 22px 9px; border-bottom: 2px solid var(--ink); }
-  .doc-title { font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.05vw, 11px); letter-spacing: .3em; }
-  .doc-sub { margin-top: 5px; font-size: clamp(7.5px, .9vw, 8.5px); letter-spacing: .2em; color: #6E6259; }
+  .id { display: flex; align-items: baseline; gap: 13px; min-width: 0; flex-wrap: wrap; }
+  .doc-title { margin: 0; font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(13px, 1.75vw, 22px); letter-spacing: -.01em; line-height: 1; }
+  .doc-sub { font-size: clamp(7px, .85vw, 8px); letter-spacing: .2em; color: #6E6259; white-space: nowrap; }
   .wallet {
     margin-left: auto; flex: none; transform: rotate(-2deg); border: 1.5px solid var(--ink); padding: 5px 12px 4px;
     font-family: "Archivo", ui-sans-serif, sans-serif; font-weight: 700; font-size: clamp(9px, 1.1vw, 11px); letter-spacing: .12em;
@@ -231,9 +234,9 @@
     </div>
     <div class="sheet">
       <div class="sheet-head">
-        <div>
-          <div class="doc-title">UNIT 07 · CHAOS KIOSK</div>
-          <div class="doc-sub">SERVICE DOSSIER · WORK ORDER 4417-A · DECK 4 · AUTOMAT</div>
+        <div class="id">
+          <h1 class="doc-title">CHAOS KIOSK</h1>
+          <div class="doc-sub">UNIT 07 · SERVICE DOSSIER · WORK ORDER 4417-A</div>
         </div>
         <div class="wallet">SCRIP <b id="wallet">0</b></div>
       </div>
@@ -345,10 +348,10 @@
           <div class="row"><div><div class="nm">SAVE</div><div class="ds" id="cfgSaveDesc">Scrip and fittings are stored in this browser.</div></div><div class="leader"></div><button class="btn" id="cfgReset">RESET</button></div>
           <div class="row"><div><div class="nm">SESSION LOG</div><div class="ds">Export this browser session's events as CSV.</div></div><div class="leader"></div><button class="btn" id="cfgExport">EXPORT</button></div>
           <p class="hint">AI DISCLOSURE: CODE, COPY AND ART DIRECTION WERE BUILT WITH AI MODELS. AUDIO IS SYNTHESISED AT RUNTIME; NO TRACKS OR SAMPLES SHIP.</p>
-          <p class="hint">BUILD 1.1.0 · ONE HTML FILE · NO EXTERNAL REQUESTS</p>
+          <p class="hint">BUILD 1.2.0 · ONE HTML FILE · NO EXTERNAL REQUESTS · TYPEFACES ARCHIVO AND IBM PLEX MONO, SIL OFL 1.1</p>
         </section>
       </div>
-      <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK</span></button>
+      <button id="startRun" class="stub"><span class="arw" aria-hidden="true">▸</span><span id="startLabel">OPEN SHIFT 01</span><span class="k">CLICK OR ENTER</span></button>
       <div class="foot">
         <span id="shellNote" class="shell-note" role="status" aria-live="polite"></span>
         <span id="saveState">SAVE OK</span>
@@ -592,7 +595,21 @@
     } catch (_) {}
   }
 
+  // The logical space stays 960x600; the backing store follows the display, so a
+  // 1440-wide window or a HiDPI screen gets a crisp frame instead of an upscaled
+  // 960px one. CSS pins the aspect ratio, so one factor covers both axes.
+  function fitCanvas() {
+    const r = canvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (canvas.width === w && canvas.height === h) return;
+    canvas.width = w; canvas.height = h;
+    ctx.setTransform(w / W, 0, 0, h / H, 0, 0);
+  }
+
   function boot() {
+    fitCanvas();
     G = fresh();
     applyBench(G);
     startShift(startAt);
@@ -2075,7 +2092,12 @@
   canvas.addEventListener("pointercancel", pointerUp);
 
   window.addEventListener("keydown", e => {
-    if (SCENE === "shell") return;
+    if (SCENE === "shell") {
+      const a = document.activeElement;
+      const busy = a && (a.tagName === "BUTTON" || a.tagName === "INPUT" || a.tagName === "A");
+      if (e.key === "Enter" && !busy) { e.preventDefault(); document.getElementById("startRun").click(); }
+      return;
+    }
     const k = e.key.toLowerCase();
     if (G && G.over && !G.pick && e.key === "Escape") { openShell("play"); return; }
     if (k === "m") {
@@ -2234,7 +2256,7 @@
       ? SAVE.owned.map(k => R.BENCH[k].name).join(" · ")
       : "NONE YET";
     const lines = [
-      "NO OPERATOR LOGGED. THE QUEUE IS ALREADY WAITING.",
+      "NO OPERATOR LOGGED. GRAVITY TURNS EVERY TWELVE SECONDS. STRAP WHAT YOU CANNOT AFFORD TO LOSE.",
       "ONE RUN LOGGED. THE MACHINE IS NOT IMPRESSED YET.",
       "STILL HERE? THE STOCK IS NOT.",
       "YOU HAVE A REGULAR'S HABIT. I RESPECT THAT.",
@@ -2342,7 +2364,7 @@
     bodyEl.classList.toggle("more", bodyEl.scrollHeight - bodyEl.scrollTop - bodyEl.clientHeight > 3);
   }
   bodyEl.addEventListener("scroll", syncScrollFade, { passive: true });
-  addEventListener("resize", syncScrollFade);
+  addEventListener("resize", () => { fitCanvas(); syncScrollFade(); });
 
   function openShell(tab) {
     SCENE = "shell";

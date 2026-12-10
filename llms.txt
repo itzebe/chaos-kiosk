@@ -1,0 +1,56 @@
+# Chaos Kiosk
+
+> A one-file browser game: you are the attendant on a vending machine whose gravity turns every twelve seconds. Strap what you cannot afford to lose, serve the queue, keep the glass intact for three shifts.
+
+Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **OpenGame Game Jam #1** (18 Nov – 18 Dec 2026). It is hand-written JavaScript on a Canvas 2D, with a custom perspective renderer, no engine, no libraries and no network requests. Everything — code, art direction, audio synthesis — is in one HTML file plus a pure rule module.
+
+## Play
+
+- [Chaos Kiosk](https://chaos-kiosk.vercel.app/): the game, no install, no login, no build step
+- [Open the entry file](https://github.com/itzebe/chaos-kiosk/blob/main/greybox/index.html): `greybox/index.html` also runs straight off disk
+
+## What it is
+
+- Three shifts of 45, 50 and 55 seconds. Gravity cycles down, left, down, right; anything unstrapped slides one slot and falls.
+- The clamp that holds the shelves runs on a charge: strapping everything drains it, strapping nothing cracks the glass.
+- Falling products can be caught mid-air for clamp charge. Cracked glass will not hold stock, and the customer who wanted it walks out.
+- Between shifts you draft one of two permanent fittings: heavier clamp, faster refill, third rail, reinforced glass, longer combo window, +20% per sale.
+- Runs pay scrip; scrip buys fittings; fittings change how the next run plays. Stars per shift, a twelve-run ledger and a saved wallet persist in `localStorage`.
+- The machine talks: a DOT-matrix log types its opinion of what you just did, and the dial dilates when you catch and squashes when glass cracks.
+
+## Controls
+
+- **Drag**: move stock between slots; drop onto a customer to serve
+- **Click a falling product**: catch it before it lands
+- **1 / 2 / 3**: latch or release a shelf row
+- **1 / 2**: pick an upgrade between shifts
+- **Enter**: start a shift from the service sheet
+- **M**: sound on or off; **R**: restart; **Esc**: leave the sheet
+
+## Technical facts
+
+- **Engine**: custom. Hand-written JavaScript, Canvas 2D, no engine and no libraries.
+- **Entry point**: `greybox/index.html`. **Build folder**: `greybox/` (the entry sits at its root, as the jam requires).
+- **Files**: 4 — `index.html`, `rules.js`, two `.woff2` subsets — plus a 1200×630 cover image.
+- **Dependencies**: none. **Build step**: none.
+- **Network**: none after load. Audio is synthesised at runtime; fonts are local.
+- **Saves**: `localStorage`, degrading to session memory when storage is blocked.
+- **Tests**: `node --test greybox/rules.test.js` — 34 tests over the pure rule module.
+- **Determinism**: `?seed=N` fixes the stock; `?shift=0..2`, `?flip=SEC`, `?len=SEC`, `?blind=1` are QA switches that do not change shipped defaults.
+- **Automation hook**: `window.__kiosk` exposes `pause`, `tick`, `place`, `serveMatch`, `state`, `goShift`, `endShiftNow` for scripted playtests.
+- **Licence**: MIT for code and art; SIL OFL 1.1 for the bundled fonts.
+
+## Repository
+
+- [README.md](https://github.com/itzebe/chaos-kiosk/blob/main/README.md): what it is, how to play, jam compliance table
+- [AGENTS.md](https://github.com/itzebe/chaos-kiosk/blob/main/AGENTS.md): architecture, invariants, how to verify a change
+- [greybox/rules.js](https://github.com/itzebe/chaos-kiosk/blob/main/greybox/rules.js): the pure economy — creep, charge, combo, payout, stars
+- [greybox/rules.test.js](https://github.com/itzebe/chaos-kiosk/blob/main/greybox/rules.test.js): the 34 tests
+- [design/chaos-kiosk/BLUEPRINT.md](https://github.com/itzebe/chaos-kiosk/blob/main/design/chaos-kiosk/BLUEPRINT.md): spec, tuning ranges, decision log
+- [design/chaos-kiosk/SUBMISSION.md](https://github.com/itzebe/chaos-kiosk/blob/main/design/chaos-kiosk/SUBMISSION.md): jam page copy and process disclosure
+- [LICENSE](https://github.com/itzebe/chaos-kiosk/blob/main/LICENSE): MIT, with the font licence below it
+
+## Optional
+
+- [OpenGame jam rules](https://opengame.io/rules): the rules this build is checked against
+- [OpenGame jam page](https://opengame.io/jam): the jam this entered

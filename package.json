@@ -1,0 +1,15 @@
+{
+  "name": "chaos-kiosk",
+  "version": "1.2.0",
+  "private": true,
+  "description": "A vending-machine attendant game. Gravity turns every twelve seconds. One HTML file, no dependencies, no network.",
+  "homepage": "https://chaos-kiosk.vercel.app",
+  "repository": { "type": "git", "url": "https://github.com/itzebe/chaos-kiosk.git" },
+  "scripts": {
+    "test": "node --test greybox/rules.test.js",
+    "serve": "python3 -m http.server 8000",
+    "verify": "node tools/verify.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

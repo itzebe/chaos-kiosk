@@ -1,0 +1,113 @@
+#!/usr/bin/env node
+// Browser checks for Chaos Kiosk: layout at five viewports, resize, no network,
+// no console errors, and a live audio level. Dev-only; nothing here ships.
+//
+//   node tools/verify.mjs [--url file:///abs/path/greybox/index.html]
+//
+// Needs puppeteer-core and a Chromium binary. Set CHROME=/path/to/chrome if the
+// default is not right. Exits 2 (skipped) when the tooling is missing, so a skip
+// is never reported as a pass.
+
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const url = process.argv.includes("--url")
+  ? process.argv[process.argv.indexOf("--url") + 1]
+  : pathToFileURL(resolve("greybox/index.html")).href;
+
+const CHROME = process.env.CHROME || ["/usr/bin/chromium", "/usr/bin/google-chrome",
+  "/usr/bin/chromium-browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"]
+  .find(p => existsSync(p));
+
+let puppeteer;
+try {
+  puppeteer = (await import("puppeteer-core")).default;
+} catch {
+  console.error("SKIP: puppeteer-core is not installed. `npm i -D puppeteer-core` or skip these checks.");
+  process.exit(2);
+}
+if (!CHROME) {
+  console.error("SKIP: no Chrome/Chromium binary found. Set CHROME=/path/to/binary.");
+  process.exit(2);
+}
+
+const VIEWPORTS = [
+  [1024, 600], [1280, 800], [1366, 650], [1440, 900], [1920, 1080]
+];
+const TABS = ["play", "bench", "ledger", "config"];
+const SEED = {
+  v: 1, wallet: 640, owned: ["cap", "latch"], best: [3, 2, 1],
+  history: Array.from({ length: 12 }, (_, i) => ({ coins: 40 + i * 7, stars: [i % 4, 0, 0], at: 1 })),
+  runs: 12, serves: 180, catches: 9, walkouts: 4
+};
+
+const fails = [];
+const fail = (m) => { fails.push(m); console.log("  FAIL " + m); };
+
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new",
+  args: ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu",
+         "--autoplay-policy=no-user-gesture-required"] });
+const page = await browser.newPage();
+const errors = [], offOrigin = [];
+page.on("pageerror", e => errors.push(String(e)));
+page.on("console", m => { if (m.type() === "error") errors.push(m.text()); });
+page.on("request", r => {
+  const u = r.url();
+  if (!u.startsWith("file:") && !u.startsWith("data:") && !u.startsWith("blob:")) offOrigin.push(u);
+});
+
+await page.setViewport({ width: 1280, height: 800 });
+await page.goto(url, { waitUntil: "load" });
+await page.evaluate(s => localStorage.setItem("chaos-kiosk-save-v1", JSON.stringify(s)), SEED);
+await page.reload({ waitUntil: "load" });
+
+console.log("viewports");
+for (const [w, h] of VIEWPORTS) {
+  await page.setViewport({ width: w, height: h });
+  await new Promise(r => setTimeout(r, 150));
+  const doc = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  if (doc > 0) fail(`${w}x${h}: page scrolls by ${doc}px`);
+  for (const t of TABS) {
+    await page.click("#tab-" + t);
+    await new Promise(r => setTimeout(r, 120));
+    const over = await page.evaluate(() => {
+      const b = document.querySelector(".body");
+      return b.scrollHeight - b.clientHeight;
+    });
+    if (over > 0) fail(`${w}x${h} ${t}: body overflows by ${over}px`);
+  }
+}
+console.log("  " + (fails.length ? "see failures above" : "no overflow at any size or tab"));
+
+const before = await page.evaluate(() => document.querySelector("canvas").width);
+await page.setViewport({ width: 900, height: 620 });
+await new Promise(r => setTimeout(r, 250));
+const after = await page.evaluate(() => document.querySelector("canvas").width);
+if (after === before) fail(`resize: canvas width stayed ${before}`);
+console.log(`  resize: canvas ${before} -> ${after}`);
+
+await page.setViewport({ width: 1280, height: 800 });
+await page.click("#tab-play");
+await page.click("#startRun");
+await new Promise(r => setTimeout(r, 1200));
+let peak = 0, rms = 0;
+for (let i = 0; i < 20; i++) {
+  const a = await page.evaluate(() => window.__kiosk.state().audio);
+  if (a) { peak = Math.max(peak, a.peak); rms = Math.max(rms, a.rms); }
+  await new Promise(r => setTimeout(r, 80));
+}
+const scene = await page.evaluate(() => window.__kiosk.state().scene);
+if (scene !== "run") fail(`start: scene is "${scene}", expected "run"`);
+if (peak > 1) fail(`audio: peak ${peak} clips`);
+if (peak < 0.05) fail(`audio: peak ${peak} is silent`);
+console.log(`  run: scene=${scene} audioPeak=${peak.toFixed(3)} audioRms=${rms.toFixed(3)}`);
+
+if (offOrigin.length) fail(`network: ${offOrigin.length} off-origin request(s), first ${offOrigin[0]}`);
+else console.log("  network: 0 off-origin requests");
+if (errors.length) fail(`console: ${errors.length} error(s), first: ${errors[0]}`);
+else console.log("  console: 0 errors");
+
+await browser.close();
+console.log(fails.length ? `\n${fails.length} check(s) failed` : "\nall checks passed");
+process.exit(fails.length ? 1 : 0);
