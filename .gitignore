@@ -6,3 +6,6 @@
 .vscode/
 node_modules/
 *.log
+
+# human playtest exports (personal data, never committed)
+playtests/

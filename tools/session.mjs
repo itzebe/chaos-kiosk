@@ -14,6 +14,7 @@
 // and whether the walkouts were their fault.
 
 import { readFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 function parseCsv(text) {
   const rows = [];
@@ -33,7 +34,7 @@ function parseCsv(text) {
   return rows;
 }
 
-function analyse(file) {
+export function analyse(file) {
   const rows = parseCsv(readFileSync(file, "utf8"));
   const head = rows.shift();
   const events = rows.filter(r => r.length >= head.length && r[0]).map(r => {
@@ -73,14 +74,7 @@ function analyse(file) {
   };
 }
 
-const files = process.argv.slice(2);
-if (!files.length) {
-  console.error("usage: node tools/session.mjs <session.csv> [more.csv ...]");
-  process.exit(2);
-}
-
-const out = files.map(analyse);
-for (const s of out) {
+export function formatSession(s) {
   const flags = [];
   if (s.longestGapS > 20) flags.push("long idle stretch — confusion or a lost run");
   if (s.serves === 0) flags.push("never served anyone");
@@ -89,22 +83,34 @@ for (const s of out) {
   if (s.firstPickupS !== null && s.firstPickupS > 12) flags.push("slow to act on the first shift");
   if (!flags.length) flags.push("no comprehension red flags");
 
-  console.log(`${s.participant}  ${s.file}`);
   const length = s.spanMs < 60000 ? `${(s.spanMs / 1000).toFixed(0)} s` : `${s.minutes} min`;
   const unknown = s.unknownWalkouts ? `, ${s.unknownWalkouts} unknown` : "";
-  console.log(`  ${length} · ${s.shifts} shift(s) · ${s.serves} served (${s.servesPerMin}/min) · ` +
-              `${s.walkouts} walkout(s) (${s.unfairWalkouts} unfair${unknown}) · ${s.straps} straps · ${s.catches} catches`);
+  const lines = [`${s.participant}  ${s.file}`];
+  lines.push(`  ${length} · ${s.shifts} shift(s) · ${s.serves} served (${s.servesPerMin}/min) · ` +
+             `${s.walkouts} walkout(s) (${s.unfairWalkouts} unfair${unknown}) · ${s.straps} straps · ${s.catches} catches`);
   if (s.ended) {
-    console.log(`  ended at shift ${s.ended.shift} with $${s.ended.coins}, ${s.ended.stars} star(s), ` +
-                `${s.ended.cracks} cracked slot(s), best combo ${s.ended.maxCombo}`);
+    lines.push(`  ended at shift ${s.ended.shift} with $${s.ended.coins}, ${s.ended.stars} star(s), ` +
+               `${s.ended.cracks} cracked slot(s), best combo ${s.ended.maxCombo}`);
   }
-  console.log("  " + flags.join("; "));
-  console.log("");
+  lines.push("  " + flags.join("; "));
+  return lines.join("\n");
 }
 
-if (out.length > 1) {
+export function formatPool(out) {
   const mean = k => (out.reduce((a, s) => a + s[k], 0) / out.length).toFixed(1);
-  console.log(`across ${out.length} sessions: ${mean("serves")} served, ${mean("walkouts")} walkouts ` +
-              `(${mean("unfairWalkouts")} unfair), ${mean("straps")} straps, ${mean("longestGapS")}s longest gap`);
-  console.log("Read it as comprehension, not as fun: fun needs the players' own words.");
+  return `across ${out.length} sessions: ${mean("serves")} served, ${mean("walkouts")} walkouts ` +
+         `(${mean("unfairWalkouts")} unfair), ${mean("straps")} straps, ${mean("longestGapS")}s longest gap\n` +
+         "Read it as comprehension, not as fun: fun needs the players' own words.";
+}
+
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
+if (isMain) {
+  const files = process.argv.slice(2);
+  if (!files.length) {
+    console.error("usage: node tools/session.mjs <session.csv> [more.csv ...]");
+    process.exit(2);
+  }
+  const out = files.map(analyse);
+  for (const s of out) console.log(formatSession(s) + "\n");
+  if (out.length > 1) console.log(formatPool(out));
 }

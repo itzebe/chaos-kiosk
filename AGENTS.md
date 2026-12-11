@@ -25,6 +25,7 @@ node tools/audio.mjs                 # renders every voice offline and measures 
 node tools/playbot.mjs --reps 14 --save none    # the measured player (balance)
 node tools/playbot.mjs --reps 10 --save all     # the same player, whole bench fitted
 node tools/session.mjs <session.csv>            # read a human session export
+node tools/playtest.mjs --players ana,ben       # serve, hand out links, analyse live
 node tools/perf.mjs                  # frame cost and pacing at 3 viewports
 node tools/deploy.mjs                # deploy greybox/ and verify the live bytes
 ```
@@ -102,6 +103,25 @@ Budget is half a 60 Hz frame (8 ms) at p95; the shipped build measures
 0.4–0.5 ms p50 and 0.6–0.9 ms p95 at 1024×600, 1280×800 and 1920×1080. Frame
 *pacing* is reported too, but it is vsync-locked, so it only shows stalls. These
 numbers come from headless Chromium on the CPU: a floor, not a ceiling.
+
+## Running a human playtest
+
+The bot cannot answer whether the game is fun or comprehensible; people can, and
+their sessions are readable.
+
+```bash
+node tools/playtest.mjs --players ana,ben,cam     # serves greybox/, watches playtests/
+```
+
+It prints one tagged link per player (`?p=<name>`), the protocol, and then
+analyses each exported CSV within a second of it landing in `playtests/`.
+`playtests/` is gitignored — those files are people, not fixtures; never commit
+one.
+
+The analyser (`tools/session.mjs`, exported as `analyse` / `formatSession` /
+`formatPool`) flags confusion: a long idle stretch, a session with no straps, a
+walkout the shelf could have prevented, a slow first action. It does not flag
+"not fun" — that is a question for the player, in words, and the docs say so.
 
 ## Re-measuring the star targets
 
