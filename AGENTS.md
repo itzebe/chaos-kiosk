@@ -185,7 +185,7 @@ tuning.
 
 ## The demo video
 
-Three tools, no editor, no screen recorder:
+Four tools, no editor, no screen recorder:
 
 1. **`tools/cards.mjs`** renders the title card, the end card and six caption
    panels from `tools/cards/index.html` at 1920x1080, using the game's own
@@ -198,7 +198,16 @@ Three tools, no editor, no screen recorder:
    ticket: a run cut short mid-shift can only show a ticket the player did not
    earn.
 3. **`tools/make-video.mjs`** assembles the three segments with ffmpeg, burns the
-   captions in at their phase, and muxes the soundtrack.
+   captions in at their phase, and muxes the soundtrack. It mixes the score from
+   `tools/music.mjs` under the game at about half level, side-chained to the game
+   so every sound the machine makes pushes the music down rather than being
+   buried by it, and high-passes the game at 70 Hz: the hum is in `sfxTrace` and
+   at mix level it booms.
+
+**`tools/music.mjs`** is a score, not a sample pack: sine and triangle voices, one
+filtered noise for the air, 96 BPM in A minor so a bar is 2.5 s and the 45 s of
+play is exactly 18 bars. Title, shift, ticket, one last chord. It writes a mono
+44.1 kHz bed; the mix and the ducking live in `make-video.mjs`.
 
 The soundtrack is the game's own synthesis, not a recording: `beep()` and
 `noise()` push every call with its simulation time into `sfxTrace` (exposed as
