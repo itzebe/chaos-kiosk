@@ -241,6 +241,14 @@ waits for `READY`, then polls the production alias until `/index.html` and
 Because the build folder is the site root, the game is at `/index.html` and
 `/greybox/index.html` is a 404. That is correct, and the script asserts it.
 
+The deploy also ships the crawl surface and verifies all five files by hash:
+
+- `greybox/robots.txt` — allows everything, names the AI crawlers and answer
+  engines explicitly, points at the sitemap and `llms.txt`.
+- `greybox/sitemap.xml` — one URL, the game.
+- `llms.txt` at the repository root — uploaded as `/llms.txt` by the deploy, so
+  the site and the repository serve the same file. Edit it once.
+
 ```bash
 VERCEL_TOKEN=... node tools/deploy.mjs          # deploy and verify
 VERCEL_TOKEN=... node tools/deploy.mjs --check  # verify only, change nothing

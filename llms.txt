@@ -33,7 +33,8 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 
 - **Engine**: custom. Hand-written JavaScript, Canvas 2D, no engine and no libraries.
 - **Entry point**: `greybox/index.html`. **Build folder**: `greybox/` (the entry sits at its root, as the jam requires).
-- **Files**: 4 — `index.html`, `rules.js`, two `.woff2` subsets — plus a 1200×630 cover image.
+- **Files**: 4 at runtime — `index.html`, `rules.js`, two `.woff2` subsets — plus a 1200×630 cover image
+  and the crawl files `robots.txt` and `sitemap.xml`.
 - **Dependencies**: none. **Build step**: none.
 - **Network**: none after load. Audio is synthesised at runtime; fonts are local.
 - **Saves**: `localStorage`, degrading to session memory when storage is blocked.
@@ -42,6 +43,12 @@ Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **Ope
 - **Determinism**: `?seed=N` fixes the stock; `?shift=0..2`, `?flip=SEC`, `?len=SEC`, `?blind=1` are QA switches that do not change shipped defaults.
 - **Automation hook**: `window.__kiosk` exposes `pause`, `tick`, `place`, `serveMatch`, `state`, `goShift`, `endShiftNow` for scripted playtests.
 - **Licence**: MIT for code and art; SIL OFL 1.1 for the bundled fonts.
+
+## Machine-readable
+
+- [llms.txt](https://chaos-kiosk.vercel.app/llms.txt): this page, served by the game itself (the copy an AI crawler can fetch; github.com's own robots.txt refuses several of them)
+- [robots.txt](https://chaos-kiosk.vercel.app/robots.txt): every crawler allowed, AI answer engines named
+- [sitemap.xml](https://chaos-kiosk.vercel.app/sitemap.xml): the one URL
 
 ## Repository
 

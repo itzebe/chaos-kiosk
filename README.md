@@ -97,10 +97,13 @@ python3 -m http.server 8000        # then http://127.0.0.1:8000/greybox/
 
 | File | What it is for |
 |---|---|
-| [`llms.txt`](llms.txt) | the repo in one machine-readable page |
+| [`llms.txt`](llms.txt) | the repo in one machine-readable page — also served at [chaos-kiosk.vercel.app/llms.txt](https://chaos-kiosk.vercel.app/llms.txt), which is the copy AI crawlers can actually reach |
 | [`AGENTS.md`](AGENTS.md) | how to run, test and change this code without breaking it |
 | [`design/chaos-kiosk/`](design/chaos-kiosk/) | blueprint, greybox notes, playtest protocol, submission copy |
 | [`greybox/rules.js`](greybox/rules.js) | the pure rule module — the whole economy, ~200 lines |
+
+The site also publishes `robots.txt` (every crawler allowed, the AI answer engines named) and
+`sitemap.xml`, and the page carries a `VideoGame` JSON-LD block with the demo attached.
 
 Machine-readable facts:
 
