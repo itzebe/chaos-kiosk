@@ -580,7 +580,9 @@
   }
 
   // `ctx` renders into an OfflineAudioContext instead of the live one.
+  const sfxTrace = [];
   function beep(freq, dur, type, gain, slideTo, ctx) {
+    if (!ctx && window.__traceSfx && sfxTrace.length < 5000) sfxTrace.push({ at: Math.round(G.t * 1000), kind: "beep", a: Array.from(arguments).slice(0, arguments.length) });
     const c = ctx || audio;
     if (!c || (!ctx && muted)) return;
     sfxNote("beep", [freq, dur, type, gain, slideTo]);
@@ -612,6 +614,7 @@
   }
 
   function noise(dur, gain, freq, q, ctx) {
+    if (!ctx && window.__traceSfx && sfxTrace.length < 5000) sfxTrace.push({ at: Math.round(G.t * 1000), kind: "noise", a: Array.from(arguments).slice(0, arguments.length) });
     const c = ctx || audio;
     if (!c || (!ctx && muted)) return;
     sfxNote("noise", [dur, gain, freq, q]);
@@ -2551,6 +2554,8 @@
     place: (t, s, c) => { if (!itemAt(s, c)) G.items.push(makeItem(t, s, c)); },
     log: () => G.events.slice(),
     sfxLog: () => sfxSeen.filter((e, i, all) => all.findIndex(o => o.kind === e.kind && JSON.stringify(o.a) === JSON.stringify(e.a)) === i),
+    sfxTrace: () => sfxTrace.slice(),
+    clearSfx: () => { sfxTrace.length = 0; },
     renderSfx: async (entry) => {
       const sr = 44100, oac = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, sr, sr);
       if (entry.kind === "beep") beep(...entry.a, oac); else noise(...entry.a, oac);

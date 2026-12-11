@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>card</title>
+<style>
+  @font-face { font-family: "Archivo"; src: url("/greybox/fonts/archivo-700.woff2") format("woff2"); font-weight: 700; }
+  @font-face { font-family: "Plex"; src: url("/greybox/fonts/plex-mono-500.woff2") format("woff2"); font-weight: 500; }
+
+  :root {
+    --ink: #0b0b0d;
+    --cream: #f2ede4;
+    --amber: #e8a33d;
+    --line: rgba(242, 237, 228, 0.16);
+    --dim: rgba(242, 237, 228, 0.62);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; background: transparent; }
+  body.full { background: var(--ink); }
+
+  .grid {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(to right, rgba(242,237,228,0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(242,237,228,0.045) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+  .vignette {
+    position: absolute; inset: 0;
+    background: radial-gradient(120% 90% at 22% 40%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.55) 100%);
+  }
+
+  .label { font-family: "Plex", monospace; font-size: 22px; letter-spacing: 0.34em; color: var(--amber); text-transform: uppercase; }
+  .mono { font-family: "Plex", monospace; }
+
+  .title { position: absolute; left: 160px; top: 250px; }
+  .title .name {
+    font-family: "Archivo", sans-serif; font-weight: 700; color: var(--cream);
+    font-size: 196px; line-height: 0.88; letter-spacing: -0.015em; margin-top: 28px;
+  }
+  .rule { width: 132px; height: 7px; background: var(--amber); margin: 42px 0 34px; }
+  .title .sub { font-family: "Plex", monospace; font-size: 36px; line-height: 1.55; color: var(--cream); }
+  .title .sub span { color: var(--dim); }
+
+  .foot {
+    position: absolute; left: 160px; right: 160px; bottom: 92px;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .foot .mono { font-size: 20px; letter-spacing: 0.26em; color: var(--dim); text-transform: uppercase; }
+  .foot .mono.amber { color: var(--amber); }
+
+  .end { position: absolute; left: 160px; top: 300px; }
+  .end .url { font-family: "Plex", monospace; font-size: 92px; color: var(--cream); margin-top: 30px; letter-spacing: -0.01em; }
+  .end .url b { color: var(--amber); font-weight: 500; }
+  .end ul { list-style: none; margin-top: 56px; }
+  .end li {
+    font-family: "Plex", monospace; font-size: 30px; color: var(--dim);
+    padding: 14px 0; border-top: 1px solid var(--line); width: 1180px;
+  }
+  .end li b { color: var(--cream); font-weight: 500; }
+
+  .caption {
+    position: absolute; left: 160px; bottom: 116px; max-width: 1180px;
+    background: rgba(8, 8, 10, 0.9);
+    border: 1px solid rgba(242, 237, 228, 0.18);
+    border-left: 4px solid var(--amber);
+    padding: 20px 34px 24px 30px;
+  }
+  .caption .k { font-family: "Plex", monospace; font-size: 19px; letter-spacing: 0.32em; color: var(--amber); text-transform: uppercase; }
+  .caption .t { font-family: "Plex", monospace; font-size: 42px; line-height: 1.34; color: var(--cream); margin-top: 12px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const kind = p.get("card") || "title";
+  const root = document.getElementById("root");
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+  if (kind === "title") {
+    document.body.classList.add("full");
+    root.innerHTML = `
+      <div class="grid"></div><div class="vignette"></div>
+      <div class="title">
+        <div class="label">Unit 07 · Deck 4</div>
+        <div class="name">CHAOS<br>KIOSK</div>
+        <div class="rule"></div>
+        <div class="sub">Gravity turns every twelve seconds.<br><span>Strap what you cannot afford to lose.</span></div>
+      </div>
+      <div class="foot">
+        <div class="mono">A vending-machine attendant game</div>
+        <div class="mono amber">Open Game Jam #1</div>
+      </div>`;
+  } else if (kind === "end") {
+    document.body.classList.add("full");
+    root.innerHTML = `
+      <div class="grid"></div><div class="vignette"></div>
+      <div class="end">
+        <div class="label">Play it now</div>
+        <div class="url"><b>chaos-kiosk</b>.vercel.app</div>
+        <ul>
+          <li>one page · <b>no network</b> · no login · no install</li>
+          <li>build and source: <b>github.com/itzebe/chaos-kiosk</b></li>
+          <li>three shifts · three stars · <b>a clean one is the only three</b></li>
+        </ul>
+      </div>
+      <div class="foot">
+        <div class="mono">Made with OpenHands</div>
+        <div class="mono amber">Open Game Jam #1</div>
+      </div>`;
+  } else {
+    root.innerHTML = `
+      <div class="caption">
+        <div class="k">${esc(p.get("k") || "note")}</div>
+        <div class="t">${esc(p.get("t") || "")}</div>
+      </div>`;
+  }
+</script>
+</body>
+</html>

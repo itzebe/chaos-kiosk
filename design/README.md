@@ -15,4 +15,5 @@ the record of how it was checked — the jam asks for both.
 The tools that produce the numbers quoted in the README live in
 [`tools/`](../tools/): `playbot.mjs` (balance), `perf.mjs` (frame cost),
 `audio.mjs` (voices), `verify.mjs` (browser checks), `playtest.mjs` (human
-sessions). `AGENTS.md` at the root explains how to run them and what each proves.
+sessions), `cards.mjs` + `demo.mjs` + `make-video.mjs` (the demo video).
+`AGENTS.md` at the root explains how to run them and what each proves.
