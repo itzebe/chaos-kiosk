@@ -1,6 +1,6 @@
 # Chaos Kiosk
 
-> A single-page browser game: you are the attendant on a vending machine whose gravity turns every twelve seconds. Strap what you cannot afford to lose, serve the queue, keep the glass intact for three shifts.
+> A single-page browser game: you are the attendant on a vending machine whose gravity turns every eleven seconds. Strap what you cannot afford to lose, serve the queue, keep the glass intact for three shifts.
 
 Chaos Kiosk is a single-player, mouse-and-keyboard browser game entered in **OpenGame Game Jam #1** (18 Nov – 18 Dec 2026). It is hand-written JavaScript on a Canvas 2D, with a custom perspective renderer, no engine, no libraries and no network requests. Everything — code, art direction, audio synthesis — is in one HTML file plus a pure rule module.
 

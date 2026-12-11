@@ -29,7 +29,7 @@ node tools/playtest.mjs --players ana,ben       # serve, hand out links, analyse
 node tools/perf.mjs                  # frame cost and pacing at 3 viewports
 node tools/deploy.mjs                # deploy greybox/ and verify the live bytes
 node tools/cards.mjs --out /tmp/demo/cards       # title, end and caption cards
-node tools/demo.mjs --out /tmp/demo              # capture 60 s of play, 30 fps
+node tools/demo.mjs --out /tmp/demo              # capture one shift (51 s), 30 fps
 node tools/make-video.mjs --demo /tmp/demo --out /tmp/chaos-kiosk.mp4
 ```
 
@@ -192,9 +192,11 @@ Three tools, no editor, no screen recorder:
    woff2 fonts. Captions keep their alpha so they can be laid over gameplay.
 2. **`tools/demo.mjs`** plays the game with a scripted, competent player and
    captures it. The render loop is paused and stepped at exactly 1/60 s, so the
-   video is smooth however slow a screenshot is, and two runs of the same build
-   look the same. It writes 30 fps JPEG frames, a `timeline.json` of phases and
-   game events, and `audio.wav`.
+   video is smooth however slow a screenshot is, and the same seed plays the
+   shift the same way. It writes 30 fps JPEG frames, a `timeline.json` of phases
+   and game events, and `audio.wav`. The capture is one shift, played to its own
+   ticket: a run cut short mid-shift can only show a ticket the player did not
+   earn.
 3. **`tools/make-video.mjs`** assembles the three segments with ffmpeg, burns the
    captions in at their phase, and muxes the soundtrack.
 

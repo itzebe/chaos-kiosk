@@ -140,6 +140,28 @@ const ends = await page.evaluate(() => {
 if (ends !== 1) fail(`endShift: ${ends} shift_end events for one shift, expected 1`);
 else console.log("  endShift: one payout per shift");
 
+// A sliding item already claims the cell it is moving into. If itemAt ignored
+// that, a restock could drop a second item into the same cell and one of the two
+// would sit unreachable behind the other, costing the player a sale and a slot.
+const dups = await page.evaluate(() => {
+  const k = window.__kiosk;
+  k.goShift(0);
+  const bad = [];
+  for (let i = 0; i < 8; i++) {
+    k.forceFlip(); k.tick(0.8);
+    const cells = new Set();
+    for (const it of k.state().items) {
+      if (it.state !== "slot" && it.state !== "sliding") continue;
+      const key = it.s + "," + it.c;
+      if (cells.has(key)) bad.push(`${it.type}@${key}`);
+      cells.add(key);
+    }
+  }
+  return bad;
+});
+if (dups.length) fail(`shelf: two items share a cell (${dups.join(", ")})`);
+else console.log("  shelf: no cell ever holds two items");
+
 const dl = join(tmpdir(), "kiosk-dl");
 rmSync(dl, { recursive: true, force: true });
 mkdirSync(dl, { recursive: true });

@@ -1,8 +1,8 @@
 {
   "name": "chaos-kiosk",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
-  "description": "A vending-machine attendant game. Gravity turns every twelve seconds. One page, no dependencies, no network.",
+  "description": "A vending-machine attendant game. Gravity turns every eleven seconds. One page, no dependencies, no network.",
   "homepage": "https://chaos-kiosk.vercel.app",
   "repository": { "type": "git", "url": "https://github.com/itzebe/chaos-kiosk.git" },
   "scripts": {

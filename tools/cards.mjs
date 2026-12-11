@@ -20,7 +20,7 @@ const OUT = resolve(arg("out", "/tmp/demo/cards"));
 mkdirSync(OUT, { recursive: true });
 
 export const CAPTIONS = [
-  { id: "turn", k: "The rule", t: "Every twelve seconds, gravity turns. Anything unstrapped slides one slot and falls." },
+  { id: "turn", k: "The rule", t: "Every eleven seconds, gravity turns. Anything unstrapped slides one slot and falls." },
   { id: "strap", k: "The clamp", t: "Strap a row and it cannot fall — but every strap drains the clamp." },
   { id: "catch", k: "The catch", t: "Click a falling product to save it. It costs charge, and the slot survives." },
   { id: "report", k: "The ticket", t: "Three shifts. A clean one is the only three-star shift." },
