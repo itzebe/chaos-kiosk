@@ -1,5 +1,7 @@
 # Chaos Kiosk
 
+[![rules](https://github.com/itzebe/chaos-kiosk/actions/workflows/test.yml/badge.svg)](https://github.com/itzebe/chaos-kiosk/actions/workflows/test.yml)
+
 <img src="greybox/assets/cover.png" alt="Chaos Kiosk — the machine, its shelves and four products" width="760">
 
 **Gravity turns every twelve seconds. Strap what you cannot afford to lose.**
