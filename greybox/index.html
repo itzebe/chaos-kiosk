@@ -397,7 +397,7 @@
   const COL_X = c => 88 + c * 134;
   const CYCLE = ["down", "left", "down", "right"];
   let SHIFT_LEN = 45, FLIP_EVERY = flipEvery;
-  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 6;
+  const WARN = 3, FIRST_FLIP = 10, COMBO_WINDOW = 6, CROWD = 1.4;
   const CATCH_BASE = 6, OVERDRIVE_AT = 0.68;
   const catchCost = t => CATCH_BASE + TYPES[t].value * 3;
   const flipOverride = qp.has("flip");
@@ -1186,7 +1186,10 @@
     if (G.strikes >= 3) { endShift(); return; }
 
     G.spawnIn -= dt;
-    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = G.spawnEvery; }
+    // the counter holds three, so keep it stocked: a replacement arrives on the
+    // shift's own clock instead of only after the previous customer is served,
+    // which is what made the queue read as empty
+    if (G.spawnIn <= 0 && G.customers.length < 3) { spawnCustomer(); G.spawnIn = Math.min(G.spawnEvery, CROWD); }
 
     voiceTick(dt);
     G.face *= Math.max(0, 1 - dt * 5);
