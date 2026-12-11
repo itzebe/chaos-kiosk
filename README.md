@@ -12,6 +12,15 @@ everything and the clamp dies; strap nothing and the glass does.
 
 **[Play it — chaos-kiosk.vercel.app](https://chaos-kiosk.vercel.app)** · no install, no login, no build step.
 
+[![Chaos Kiosk mid-shift: three shelves of stock, a queue of three customers, the clamp charge, the gravity dial](design/screens/play.jpg)](https://chaos-kiosk.vercel.app)
+
+*Shift 1 of 3, clamp charged, three customers waiting. The dial on the right is
+the next turn of gravity.*
+
+**[Download the build](https://github.com/itzebe/chaos-kiosk/releases/latest)** —
+a zip with `index.html` at the root. Unzip, open it, and it plays from `file://`
+with no server and no network.
+
 ---
 
 ## The loop, in fifteen seconds
@@ -29,6 +38,11 @@ the shelf can actually vend unless the shelf has almost run dry. Scarcity follow
 from what you drop, not from a die roll.
 
 Then spend the scrip on permanent fittings and go again.
+
+![The shift report ticket: SHIFT 1 — NO STAR, $137 short of a star, with two upgrades to choose from](design/screens/shift-end.jpg)
+
+*Between shifts the machine prints a ticket: what you made, what you missed by,
+and two upgrades to pick from. Three-star shifts have to be clean.*
 
 ## Controls
 
