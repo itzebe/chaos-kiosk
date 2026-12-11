@@ -4,10 +4,10 @@
 //
 //   node tools/make-video.mjs --demo /tmp/demo --cards /tmp/demo/cards --out /tmp/chaos-kiosk.mp4
 //
-// Title card, then the captured gameplay with captions burned in, then the end
-// card. The game's own soundtrack runs under all of it, offset past the title.
+// Title card, the kept stretches of gameplay with captions burned in, then the
+// end card. The game's own soundtrack runs under all of it, cut the same way.
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -20,12 +20,29 @@ mkdirSync(WORK, { recursive: true });
 
 const tl = JSON.parse(readFileSync(join(DEMO, "timeline.json"), "utf8"));
 const FPS = tl.fps;
-const TITLE = 3.2;
-const ENDCARD = 5.6;
-const GAME = tl.frames / FPS;
-const TOTAL = TITLE + GAME + ENDCARD;
 
-// captions live on the gameplay clock; the frame is a title card in front of it
+const TITLE = 2.0;
+const ENDCARD = 3.2;
+
+// Capture seconds that survive the edit, in order. Everything between them is
+// cut: the 30.4-31 gap is the ticket closing, the 41-46 gap is shift 2's tail
+// and the break before shift 3. OpenGame's gallery caps a video at 60 s.
+const CUT = [[0, 26], [26, 30.4], [31, 41], [46, 56], [56, 60]];
+const GAME = CUT.reduce((s, [a, b]) => s + (b - a), 0);
+const TOTAL = TITLE + GAME + ENDCARD;
+const N = CUT.length;
+
+// captions are written on the capture clock; map them onto the cut, in the
+// gameplay segment's own time (the overlays run before the title is joined on)
+const toBase = (t) => {
+  let acc = 0;
+  for (const [a, b] of CUT) {
+    if (t <= b) return acc + Math.max(0, t - a);
+    acc += b - a;
+  }
+  return acc;
+};
+
 const CAPTIONS = [
   { id: "turn", from: 3.0, to: 8.6 },
   { id: "strap", from: 8.6, to: 14.6 },
@@ -33,7 +50,7 @@ const CAPTIONS = [
   { id: "report", from: 31.3, to: 34.6 },
   { id: "fittings", from: 34.6, to: 38.0 },
   { id: "faster", from: 46.4, to: 51.2 }
-];
+].map((c) => ({ id: c.id, from: toBase(c.from), to: toBase(c.to) }));
 
 const run = (args) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: ["ignore", "inherit", "inherit"] });
 const V = ["-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-r", String(FPS), "-g", String(FPS * 2)];
@@ -45,21 +62,26 @@ run([
   ...V, join(WORK, "a-title.mp4")
 ]);
 
-// ---- 2. gameplay: 1728x1080 inside a 1920x1080 ink frame, captions over it
+// ---- 2. gameplay: cut to CUT, 1728x1080 inside a 1920x1080 ink frame
 const capInputs = [];
 const capFilters = [];
 CAPTIONS.forEach((c, i) => {
   capInputs.push("-loop", "1", "-t", String(GAME), "-i", join(CARDS, `caption-${c.id}.png`));
   const prev = i === 0 ? "base" : `v${i}`;
-  const out = `v${i + 1}`;
-  capFilters.push(`[${prev}][${i + 1}:v]overlay=0:0:enable='between(t,${c.from},${c.to})'[${out}]`);
+  capFilters.push(`[${prev}][${i + 1}:v]overlay=0:0:enable='between(t,${c.from.toFixed(2)},${c.to.toFixed(2)})'[v${i + 1}]`);
 });
+
+const splitV = `[0:v]split=${N}` + CUT.map((_, i) => `[s${i}]`).join("");
+const trimV = CUT.map(([a, b], i) => `[s${i}]trim=start=${a}:end=${b},setpts=PTS-STARTPTS[t${i}]`).join(";");
+const concatV = CUT.map((_, i) => `[t${i}]`).join("")
+  + `concat=n=${N}:v=1:a=0,scale=1728:1080:flags=lanczos,pad=1920:1080:96:0:0x0b0b0d,setsar=1[base]`;
+
 run([
   "-framerate", String(FPS), "-i", join(DEMO, "frames", "%05d.jpg"),
   ...capInputs,
   "-filter_complex",
   [
-    "[0:v]scale=1728:1080:flags=lanczos,pad=1920:1080:96:0:0x0b0b0d,setsar=1[base]",
+    splitV + ";" + trimV + ";" + concatV,
     ...capFilters,
     `[v${CAPTIONS.length}]fade=t=in:st=0:d=0.3,format=yuv420p[out]`
   ].join(";"),
@@ -77,17 +99,21 @@ run([
 writeFileSync(join(WORK, "list.txt"), ["a-title.mp4", "b-game.mp4", "c-end.mp4"].map(f => `file '${join(WORK, f)}'`).join("\n"));
 run(["-f", "concat", "-safe", "0", "-i", join(WORK, "list.txt"), "-c", "copy", join(WORK, "silent.mp4")]);
 
-// ---- 5. the soundtrack, pushed past the title card
-const pad = Math.round(TITLE * 44100);
+// ---- 5. the soundtrack, cut the same way and pushed past the title card
+const splitA = `[1:a]asplit=${N}` + CUT.map((_, i) => `[as${i}]`).join("");
+const trimA = CUT.map(([a, b], i) => `[as${i}]atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS[at${i}]`).join(";");
+const concatA = CUT.map((_, i) => `[at${i}]`).join("") + `concat=n=${N}:v=0:a=1[game]`;
+
 run([
   "-f", "lavfi", "-t", String(TITLE), "-i", "anullsrc=r=44100:cl=mono",
   "-i", join(DEMO, "audio.wav"),
   "-f", "lavfi", "-t", String(ENDCARD), "-i", "anullsrc=r=44100:cl=mono",
-  "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1,"
+  "-filter_complex",
+  [splitA + ";" + trimA + ";" + concatA, "[0:a][game][2:a]concat=n=3:v=0:a=1,"
     + "dynaudnorm=f=300:g=5:p=0.85:m=8,"
     + "afade=t=out:st=" + (TOTAL - 1.2).toFixed(2) + ":d=1.2,"
     + "alimiter=limit=0.95,"
-    + "loudnorm=I=-19:TP=-2:LRA=11[a]",
+    + "loudnorm=I=-19:TP=-2:LRA=11[a]"].join(";"),
   "-map", "[a]", "-ar", "44100", "-ac", "1", join(WORK, "sound.wav")
 ]);
 
