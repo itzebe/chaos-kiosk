@@ -29,7 +29,7 @@ const ENDCARD = 3.2;
 // Capture seconds that survive the edit, in order. One shift, played to its
 // own end: the ticket at 45 s is the payoff, so nothing is cut. OpenGame's
 // gallery caps a video at 60 s.
-const CUT = [[0, 50.6]];
+const CUT = [[0, 53.6]];
 const GAME = CUT.reduce((s, [a, b]) => s + (b - a), 0);
 const TOTAL = TITLE + GAME + ENDCARD;
 const N = CUT.length;
@@ -53,8 +53,9 @@ const CAPTIONS = [
   { id: "turn", from: 2.0, to: 8.0 },
   { id: "strap", from: 9.0, to: 14.8 },
   { id: "catch", from: 16.0, to: 21.5 },
-  { id: "faster", from: 26.0, to: 31.5 },
-  { id: "fittings", from: 36.0, to: 43.0 }
+  { id: "chain", from: 26.0, to: 31.5 },
+  { id: "report", from: 45.6, to: 47.4 },
+  { id: "next", from: 48.4, to: 53.4 }
 ].map((c) => ({ id: c.id, from: toBase(c.from), to: toBase(c.to) }));
 
 const run = (args) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: ["ignore", "inherit", "inherit"] });

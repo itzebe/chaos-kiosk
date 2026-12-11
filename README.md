@@ -14,9 +14,10 @@ everything and the clamp dies; strap nothing and the glass does.
 
 **[Play it — chaos-kiosk.vercel.app](https://chaos-kiosk.vercel.app)** · no install, no login, no build step.
 
-**[Watch the 56-second demo](https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.3/chaos-kiosk-demo.mp4)** —
-one shift played to its three-star ticket, captioned, no voiceover. Every frame
-is a real capture of this build. The sounds are the game's own synthesis,
+**[Watch the 59-second demo](https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.3/chaos-kiosk-demo.mp4)** —
+one shift played to its three-star ticket, the fitting it buys, and the first
+seconds of the next shift. Captioned, no voiceover. Every frame is a real
+capture of this build. The sounds are the game's own synthesis,
 replayed offline; the score under them is synthesised by `tools/music.mjs`, and
 no sample, track or licence is involved.
 

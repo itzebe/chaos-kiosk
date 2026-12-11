@@ -23,9 +23,9 @@ export const CAPTIONS = [
   { id: "turn", k: "The rule", t: "Every eleven seconds, gravity turns. Anything unstrapped slides one slot and falls." },
   { id: "strap", k: "The clamp", t: "Strap a row and it cannot fall — but every strap drains the clamp." },
   { id: "catch", k: "The catch", t: "Click a falling product to save it. It costs charge, and the slot survives." },
-  { id: "report", k: "The ticket", t: "Three shifts. A clean one is the only three-star shift." },
-  { id: "fittings", k: "The scrip", t: "Between shifts, spend the scrip on permanent fittings." },
-  { id: "faster", k: "The clock", t: "Each shift turns faster: 11 seconds, then 10, then 9." }
+  { id: "chain", k: "The chain", t: "Serve without a miss and the chain multiplies what the sale pays." },
+  { id: "report", k: "The ticket", t: "Three stars, or the shift was not clean." },
+  { id: "next", k: "The next shift", t: "The scrip buys permanent fittings. Then it turns faster: 11 seconds, then 10, then 9." }
 ];
 
 const srv = await startStaticServer(resolve("."));
