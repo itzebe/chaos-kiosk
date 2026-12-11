@@ -251,7 +251,8 @@ async function beat(t) {
 
 const PHASES = [
   { at: 0, name: "shift-1" },
-  { at: 45.4, name: "report-1" }
+  { at: 45.4, name: "report-1" },
+  { at: 47.3, name: "shift-2" }
 ];
 
 // The one beat the camera is waiting for: everything unstrapped, then a turn.
@@ -262,7 +263,9 @@ const CUES = [
       for (let s = 0; s < 3; s++) for (let c = 0; c < 4; c++) await act.place(bag[i++], s, c);
     } },
   { at: 15.0, fn: async () => { await act.key(1); await act.key(2); await act.key(3); } },
-  { at: 15.5, fn: () => act.flip() }
+  { at: 15.5, fn: () => act.flip() },
+  // the ticket is up: take the first fitting and carry on into shift two
+  { at: 46.6, fn: () => act.key(1) }
 ];
 let cueIdx = 0;
 const END = SECONDS;
