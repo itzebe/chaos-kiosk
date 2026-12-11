@@ -5,11 +5,13 @@
 //   node tools/make-video.mjs --demo /tmp/demo --cards /tmp/demo/cards --out /tmp/chaos-kiosk.mp4
 //
 // Title card, the kept stretches of gameplay with captions burned in, then the
-// end card. The game's own soundtrack runs under all of it, cut the same way.
+// end card. The game's own soundtrack runs under all of it, cut the same way,
+// with the score from tools/music.mjs ducked beneath it.
 
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { execFileSync } from "node:child_process";
+import { renderScore, writeWav } from "./music.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i > -1 ? process.argv[i + 1] : d; };
 const DEMO = resolve(arg("demo", "/tmp/demo"));
@@ -31,6 +33,10 @@ const CUT = [[0, 50.6]];
 const GAME = CUT.reduce((s, [a, b]) => s + (b - a), 0);
 const TOTAL = TITLE + GAME + ENDCARD;
 const N = CUT.length;
+
+// the score changes gear where the shift ends, so it takes the time from the
+// capture's own event, not a guess
+const SHIFT_END = (tl.events.find(e => e.kind === "shift_end") || { at: 45000 }).at / 1000;
 
 // captions are written on the capture clock; map them onto the cut, in the
 // gameplay segment's own time (the overlays run before the title is joined on)
@@ -98,18 +104,34 @@ run([
 writeFileSync(join(WORK, "list.txt"), ["a-title.mp4", "b-game.mp4", "c-end.mp4"].map(f => `file '${join(WORK, f)}'`).join("\n"));
 run(["-f", "concat", "-safe", "0", "-i", join(WORK, "list.txt"), "-c", "copy", join(WORK, "silent.mp4")]);
 
-// ---- 5. the soundtrack, cut the same way and pushed past the title card
+// ---- 5. the score, one bed for the whole cut
+writeWav(join(WORK, "music.wav"), renderScore({
+  seconds: TOTAL,
+  gameStart: TITLE,
+  gameEnd: TITLE + SHIFT_END,
+  ticketEnd: TITLE + GAME
+}));
+
+// ---- 6. the soundtrack, cut the same way and pushed past the title card
 const splitA = `[1:a]asplit=${N}` + CUT.map((_, i) => `[as${i}]`).join("");
 const trimA = CUT.map(([a, b], i) => `[as${i}]atrim=start=${a}:end=${b},asetpts=PTS-STARTPTS[at${i}]`).join(";");
 const concatA = CUT.map((_, i) => `[at${i}]`).join("") + `concat=n=${N}:v=0:a=1[game]`;
 
+// the score is a bed: it sits well under the game, and every sound the game
+// makes pushes it down another few dB so nothing is buried
 run([
   "-f", "lavfi", "-t", String(TITLE), "-i", "anullsrc=r=44100:cl=mono",
   "-i", join(DEMO, "audio.wav"),
   "-f", "lavfi", "-t", String(ENDCARD), "-i", "anullsrc=r=44100:cl=mono",
+  "-i", join(WORK, "music.wav"),
   "-filter_complex",
-  [splitA + ";" + trimA + ";" + concatA, "[0:a][game][2:a]concat=n=3:v=0:a=1,"
-    + "dynaudnorm=f=300:g=5:p=0.85:m=8,"
+  [splitA + ";" + trimA + ";" + concatA,
+    // the machine's own 54 Hz hum is in the trace; at this level it booms, so it
+    // is filtered out rather than normalised up with everything else
+    "[0:a][game][2:a]concat=n=3:v=0:a=1,highpass=f=70,asplit=2[gkey][gmix]",
+    "[3:a]volume=0.50[bed]",
+    "[bed][gkey]sidechaincompress=threshold=0.12:ratio=3:attack=8:release=120:makeup=1[ducked]",
+    "[gmix][ducked]amix=inputs=2:normalize=0,"
     + "afade=t=out:st=" + (TOTAL - 1.2).toFixed(2) + ":d=1.2,"
     + "alimiter=limit=0.95,"
     + "loudnorm=I=-19:TP=-2:LRA=11[a]"].join(";"),

@@ -16,8 +16,9 @@ everything and the clamp dies; strap nothing and the glass does.
 
 **[Watch the 56-second demo](https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.2/chaos-kiosk-demo.mp4)** —
 one shift played to its three-star ticket, captioned, no voiceover. Every frame
-is a real capture of this build, and the sound is the game's own synthesis,
-replayed offline.
+is a real capture of this build. The sounds are the game's own synthesis,
+replayed offline; the score under them is synthesised by `tools/music.mjs`, and
+no sample, track or licence is involved.
 
 [![Chaos Kiosk mid-shift: three shelves of stock, a queue of three customers, the clamp charge, the gravity dial](design/screens/play.jpg)](https://chaos-kiosk.vercel.app)
 
