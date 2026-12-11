@@ -83,7 +83,11 @@ run([
   "-f", "lavfi", "-t", String(TITLE), "-i", "anullsrc=r=44100:cl=mono",
   "-i", join(DEMO, "audio.wav"),
   "-f", "lavfi", "-t", String(ENDCARD), "-i", "anullsrc=r=44100:cl=mono",
-  "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1,afade=t=out:st=" + (TOTAL - 1.2).toFixed(2) + ":d=1.2,loudnorm=I=-16:TP=-1.5:LRA=11[a]",
+  "-filter_complex", "[0:a][1:a][2:a]concat=n=3:v=0:a=1,"
+    + "dynaudnorm=f=300:g=5:p=0.85:m=8,"
+    + "afade=t=out:st=" + (TOTAL - 1.2).toFixed(2) + ":d=1.2,"
+    + "alimiter=limit=0.95,"
+    + "loudnorm=I=-19:TP=-2:LRA=11[a]",
   "-map", "[a]", "-ar", "44100", "-ac", "1", join(WORK, "sound.wav")
 ]);
 
