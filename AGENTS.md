@@ -6,8 +6,8 @@ describes what runs, what must not break, and how to prove a change works.
 
 ## The 30-second version
 
-- **Entry point:** `greybox/index.html`. That one file is the game: markup, CSS,
-  renderer, input, audio, state.
+- **Entry point:** `greybox/index.html`. That file holds the game: markup, CSS,
+  renderer, input, audio, state. `rules.js` beside it is the pure economy.
 - **Rules:** `greybox/rules.js` exposes `window.KioskRules`. Pure — no DOM, no
   globals besides that one object. The economy lives here.
 - **Tests:** `tests/rules.test.js`, run with `node --test`.
@@ -28,6 +28,9 @@ node tools/session.mjs <session.csv>            # read a human session export
 node tools/playtest.mjs --players ana,ben       # serve, hand out links, analyse live
 node tools/perf.mjs                  # frame cost and pacing at 3 viewports
 node tools/deploy.mjs                # deploy greybox/ and verify the live bytes
+node tools/cards.mjs --out /tmp/demo/cards       # title, end and caption cards
+node tools/demo.mjs --out /tmp/demo              # capture 60 s of play, 30 fps
+node tools/make-video.mjs --demo /tmp/demo --out /tmp/chaos-kiosk.mp4
 ```
 
 The browser tools need `puppeteer-core` and a Chromium binary; without them they
@@ -179,6 +182,33 @@ await k.renderSfx(entry);           // render one of them offline, as Float32Arr
 `place()` teleports stock and bypasses the drag economy, so a run driven this way
 measures a **ceiling**, not a human score. Do not use it to justify difficulty
 tuning.
+
+## The demo video
+
+Three tools, no editor, no screen recorder:
+
+1. **`tools/cards.mjs`** renders the title card, the end card and six caption
+   panels from `tools/cards/index.html` at 1920x1080, using the game's own
+   woff2 fonts. Captions keep their alpha so they can be laid over gameplay.
+2. **`tools/demo.mjs`** plays the game with a scripted, competent player and
+   captures it. The render loop is paused and stepped at exactly 1/60 s, so the
+   video is smooth however slow a screenshot is, and two runs of the same build
+   look the same. It writes 30 fps JPEG frames, a `timeline.json` of phases and
+   game events, and `audio.wav`.
+3. **`tools/make-video.mjs`** assembles the three segments with ffmpeg, burns the
+   captions in at their phase, and muxes the soundtrack.
+
+The soundtrack is the game's own synthesis, not a recording: `beep()` and
+`noise()` push every call with its simulation time into `sfxTrace` (exposed as
+`__kiosk.sfxTrace()`), and `demo.mjs` re-renders each distinct entry through
+`__kiosk.renderSfx()` and mixes it at the frame it fired on. `sfxTrace` only
+fills when the game is driven by `__kiosk` with `?mute=1`; a normal player's run
+records nothing.
+
+The whole thing takes about ten minutes on a CPU renderer. Re-run it after any
+change that alters what a player sees in the first minute — the numbers on the
+report ticket in the video come from that run, so a balance change makes the
+video lie until it is re-captured.
 
 ## Where the rest is
 
