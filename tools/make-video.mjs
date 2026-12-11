@@ -24,10 +24,10 @@ const FPS = tl.fps;
 const TITLE = 2.0;
 const ENDCARD = 3.2;
 
-// Capture seconds that survive the edit, in order. Everything between them is
-// cut: the 30.4-31 gap is the ticket closing, the 41-46 gap is shift 2's tail
-// and the break before shift 3. OpenGame's gallery caps a video at 60 s.
-const CUT = [[0, 26], [26, 30.4], [31, 41], [46, 56], [56, 60]];
+// Capture seconds that survive the edit, in order. One shift, played to its
+// own end: the ticket at 45 s is the payoff, so nothing is cut. OpenGame's
+// gallery caps a video at 60 s.
+const CUT = [[0, 50.6]];
 const GAME = CUT.reduce((s, [a, b]) => s + (b - a), 0);
 const TOTAL = TITLE + GAME + ENDCARD;
 const N = CUT.length;
@@ -44,12 +44,11 @@ const toBase = (t) => {
 };
 
 const CAPTIONS = [
-  { id: "turn", from: 3.0, to: 8.6 },
-  { id: "strap", from: 8.6, to: 14.6 },
-  { id: "catch", from: 15.0, to: 20.0 },
-  { id: "report", from: 31.3, to: 34.6 },
-  { id: "fittings", from: 34.6, to: 38.0 },
-  { id: "faster", from: 46.4, to: 51.2 }
+  { id: "turn", from: 2.0, to: 8.0 },
+  { id: "strap", from: 9.0, to: 14.8 },
+  { id: "catch", from: 16.0, to: 21.5 },
+  { id: "faster", from: 26.0, to: 31.5 },
+  { id: "fittings", from: 36.0, to: 43.0 }
 ].map((c) => ({ id: c.id, from: toBase(c.from), to: toBase(c.to) }));
 
 const run = (args) => execFileSync("ffmpeg", ["-v", "error", "-y", ...args], { stdio: ["ignore", "inherit", "inherit"] });

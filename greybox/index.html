@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Chaos Kiosk — a vending-machine attendant game. Gravity turns every twelve seconds. Strap what you cannot afford to lose.">
+<meta name="description" content="Chaos Kiosk — a vending-machine attendant game. Gravity turns every eleven seconds. Strap what you cannot afford to lose.">
 <meta name="theme-color" content="#17191A">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Chaos Kiosk">
-<meta property="og:description" content="A vending-machine attendant game. Gravity turns every twelve seconds. Strap what you cannot afford to lose.">
+<meta property="og:description" content="A vending-machine attendant game. Gravity turns every eleven seconds. Strap what you cannot afford to lose.">
 <meta property="og:image" content="https://chaos-kiosk.vercel.app/assets/cover.png">
 <meta property="og:url" content="https://chaos-kiosk.vercel.app/">
 <meta property="og:site_name" content="Chaos Kiosk">
@@ -493,8 +493,11 @@
              x: p.x, y: p.y, homeX: p.x, homeY: p.y, alpha: 1, vy: 0, w: p.w, h: p.h };
   }
 
+  // a sliding item already claims the cell it is moving into, so it has to
+  // count here too: otherwise a restock can drop a second item into that cell
+  // and one of the two becomes unreachable behind the other
   function itemAt(s, c) {
-    return G.items.find(i => i.state === "slot" && i.s === s && i.c === c) || null;
+    return G.items.find(i => (i.state === "slot" || i.state === "sliding") && i.s === s && i.c === c) || null;
   }
   function slotFromPoint(p) {
     for (let s = 0; s < 3; s++) {
@@ -1968,7 +1971,7 @@
     ctx.fillText("KIOSK", P.x + 26, P.y + 168);
     ctx.fillStyle = C.ochre; ctx.fillRect(P.x + 28, P.y + 190, 96, 3);
     ctx.fillStyle = C.text; ctx.font = fMono(12);
-    ctx.fillText("Gravity turns every twelve seconds.", P.x + 28, P.y + 222);
+    ctx.fillText("Gravity turns every eleven seconds.", P.x + 28, P.y + 222);
     ctx.fillText("Strap what you cannot afford to lose.", P.x + 28, P.y + 242);
     ctx.fillStyle = C.steel; ctx.font = fMono(9);
     ctx.fillText("M SOUND   ·   R RESTART", P.x + 28, P.y + 276);
@@ -2544,13 +2547,22 @@
       cracked: G.cracked.map(r => r.slice()),
       strapped: [...G.strapped], t: +G.t.toFixed(2), over: G.over, frameMs: +G.frameMs.toFixed(1),
       participant: G.participant, session: G.session, flipEvery: FLIP_EVERY,
-      items: G.items.map(i => ({ type: i.type, s: i.s, c: i.c, state: i.state, slideT: +i.slideT.toFixed(2), x: Math.round(i.x), y: Math.round(i.y) })),
+      items: G.items.map(i => ({ id: i.id, type: i.type, s: i.s, c: i.c, state: i.state, slideT: +i.slideT.toFixed(2), x: Math.round(i.x), y: Math.round(i.y) })),
       customers: G.customers.map(c => ({ type: c.type, patience: +c.patience.toFixed(1) }))
     }),
     shifts: () => SHIFTS.map(s => ({ ...s })),
     forceFlip: () => { G.timeToFlip = 0.001; },
     hurry: () => G.customers.forEach(c => { c.patience = 0.1; }),
     spawn: t => spawnCustomer(t),
+    // the same hit test pointerDown runs, so a script can tell which item a
+    // press at a point would actually pick up
+    drag: () => (G.drag ? { id: G.drag.id, type: G.drag.type, s: G.drag.s, c: G.drag.c } : null),
+    hit: (x, y) => {
+      const it = [...G.items].reverse().find(i =>
+        (i.state === "slot" || i.state === "sliding") &&
+        Math.abs(x - i.x) <= i.w / 2 && Math.abs(y - i.y) <= i.h / 2);
+      return it ? { id: it.id, type: it.type, s: it.s, c: it.c } : null;
+    },
     place: (t, s, c) => { if (!itemAt(s, c)) G.items.push(makeItem(t, s, c)); },
     log: () => G.events.slice(),
     sfxLog: () => sfxSeen.filter((e, i, all) => all.findIndex(o => o.kind === e.kind && JSON.stringify(o.a) === JSON.stringify(e.a)) === i),

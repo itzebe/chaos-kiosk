@@ -4,19 +4,20 @@
 
 <img src="greybox/assets/cover.png" alt="Chaos Kiosk — the machine, its shelves and four products" width="760">
 
-**Gravity turns every twelve seconds. Strap what you cannot afford to lose.**
+**Gravity turns every eleven seconds. Strap what you cannot afford to lose.**
 
 A single-page browser game for **OpenGame Game Jam #1**. You are the attendant on a
-vending machine that keeps turning over: every twelve seconds gravity picks a new
+vending machine that keeps turning over: every eleven seconds gravity picks a new
 direction, anything unstrapped slides one slot and falls, and a product that hits
 the glass cracks it. The clamp that holds the shelves runs on a charge. Strap
 everything and the clamp dies; strap nothing and the glass does.
 
 **[Play it — chaos-kiosk.vercel.app](https://chaos-kiosk.vercel.app)** · no install, no login, no build step.
 
-**[Watch the 59-second demo](https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.1/chaos-kiosk-demo.mp4)** —
-three shifts, captioned, no voiceover. Every frame is a real capture of this
-build, and the sound is the game's own synthesis, replayed offline.
+**[Watch the 56-second demo](https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.2/chaos-kiosk-demo.mp4)** —
+one shift played to its three-star ticket, captioned, no voiceover. Every frame
+is a real capture of this build, and the sound is the game's own synthesis,
+replayed offline.
 
 [![Chaos Kiosk mid-shift: three shelves of stock, a queue of three customers, the clamp charge, the gravity dial](design/screens/play.jpg)](https://chaos-kiosk.vercel.app)
 
