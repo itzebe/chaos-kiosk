@@ -82,7 +82,7 @@ earned convert to one, two or three stars, and a three-star shift has to be clea
 
 | Jam rule | Status | Evidence |
 |---|---|---|
-| Static web build | Yes | one `index.html`, two woff2 fonts, one cover png |
+| Static web build | Yes | six files: `index.html`, `rules.js`, two woff2 fonts, the licence and the cover png |
 | No server | Yes | zero network requests after load (measured) |
 | First frame with no server | Yes | renders from `file://` too (measured) |
 | No login, email, payment, crypto, ads | Yes | none present |
@@ -112,12 +112,17 @@ for it:
    Archivo 700 and IBM Plex Mono 500, OFL, subset and self-hosted (29 KB).
 4. **Audio synthesised, not sampled.** Every sound is WebAudio: oscillators and
    filtered noise. No audio files.
-5. **Verified, not assumed.** 21 rule tests, browser scenario tests for restart,
-   combo, all three shifts, upgrades, glass, straps; frame timing measured;
-   screenshots inspected at three widths; audio levels measured through an
-   analyser on the master bus.
-6. **Playtest protocol written, not yet run.** `PLAYTEST.md` is a four-person
-   session script with a CSV export; it is waiting on humans.
+5. **Verified, not assumed.** 37 rule tests; browser scenario tests for restart,
+   combo, all three shifts, upgrades, glass, straps, layout at five viewports,
+   zero off-origin requests, one payout per shift, and a real mouse drag that
+   serves a customer and exports a session the analyser reads back. Frame cost is
+   measured synchronously with the loop paused: 0.4–0.5 ms p50, 0.7–0.9 ms p95 at
+   three viewports, on a CPU renderer. Audio levels measured through an analyser
+   on the master bus: 15 voices, none clipping.
+6. **Playtest protocol written and tooled, not yet run.** `PLAYTEST.md` is a
+   session script and `node tools/playtest.mjs --players a,b,c` runs it: one
+   tagged link per player, sessions analysed as they are exported. It is waiting
+   on humans, and the entry says so rather than implying players have played.
 
 Notes on honesty: the planned customer voice barks were cut because no
 text-to-speech credential existed in the environment, and the entry does not
