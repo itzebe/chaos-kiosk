@@ -160,6 +160,12 @@ const freeSlots = (st) => {
 // for. The queue is the game's own: this bot no longer spawns customers.
 let nextServe = 0.2, nextFlip = 5.5, nextStrap = 3.0, nextStock = 0.4, nextCatch = 0, lastServe = -9;
 
+// a served customer leaves on the frame the drag lands, so a bot that serves the
+// instant someone arrives films an empty room: the queue is always drained
+// before it is drawn. Hold every serve until the customer has stood there long
+// enough to be seen, which is also what a person playing would do.
+const DWELL = Number(arg("dwell", 1.4));
+
 async function beat(t) {
   const st = await state();
   if (st.scene !== "run" || st.title || st.over) return;
@@ -189,7 +195,8 @@ async function beat(t) {
       // only an item at rest: a sliding item shares its pixels with the one it
       // is passing, and the drag would pick up the wrong one
       const item = st.items.find(it => it.type === c.type && it.state === "slot" && it.slideT === 0);
-      if (item) ready.push({ i, item, frac: c.patience / patienceMax(st) });
+      const waited = patienceMax(st) - c.patience;
+      if (item && waited >= DWELL) ready.push({ i, item, frac: c.patience / patienceMax(st) });
     });
     if (TRACE && !ready.length && t >= (globalThis.__lastStuck || 0) + 1) {
       globalThis.__lastStuck = t;
