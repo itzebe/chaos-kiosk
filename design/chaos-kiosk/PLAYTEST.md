@@ -211,20 +211,30 @@ misreads the screen the way this bot does.
 
 ## Recording a human session
 
-The game already logs its own events and exports them, so a playtest can be read
-back without instrumenting the player's machine.
+The game logs its own events and exports them, so a session can be read back
+without instrumenting the player's machine. One command runs the whole session:
 
-1. Open the game with a name: `index.html?p=ana` (twelve characters, `anon` by
-   default). The name goes into every row.
-2. Play the session. Press **E**, or CONFIG → SESSION LOG → EXPORT, to download
-   `chaos-kiosk-<name>-<session>.csv`. Nothing is uploaded; the file is a local
-   download.
-3. `node tools/session.mjs chaos-kiosk-ana-*.csv` prints what the session shows:
-   shifts, serves per minute, walkouts and how many of them were preventable,
-   straps, catches, the longest idle stretch, time to the first pickup, and where
-   the run died.
+```bash
+node tools/playtest.mjs --players ana,ben,cam
+```
 
-The analyser flags comprehension problems, not taste: a long idle stretch, no
-straps in a whole session, a walkout that the shelf could have prevented, or a
-slow first action. Whether the session was fun still has to be asked in words.
+It serves `greybox/`, prints one link per player (the `?p=` name tags every row),
+and watches `playtests/`. Per player:
 
+1. Open the link, click START RUN.
+2. Play one run: three shifts, then the results card.
+3. Press **E**, or CONFIG → SESSION LOG → EXPORT. The browser downloads
+   `chaos-kiosk-<name>-<session>.csv`. Nothing is uploaded.
+4. Move that file into `playtests/`.
+5. Answer out loud: "what was confusing, and what was boring?"
+
+The session is analysed within a second of the file landing: serves per minute,
+walkouts and how many of them the shelf could have prevented, straps, catches,
+the longest idle stretch, time to the first pickup, and where the run died.
+Ctrl-C prints the pooled summary across players.
+
+`playtests/` is gitignored. Those files are people, not fixtures.
+
+The analyser flags comprehension, not taste: a long idle stretch, no straps in a
+whole session, a walkout that was not the player's fault, or a slow first action.
+Whether the session was fun still has to be asked in words.

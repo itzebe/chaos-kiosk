@@ -17,11 +17,10 @@
 // Output is a table of coins and stars per population, skill and shift, using
 // the game's own starsFor rule. Dev-only; nothing here ships.
 
-import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
-import { extname, join, normalize, resolve } from "node:path";
+import { resolve } from "node:path";
 import { createRequire } from "node:module";
+import { startStaticServer } from "./serve.mjs";
 
 const require = createRequire(import.meta.url);
 const R = require("../greybox/rules.js");
@@ -64,21 +63,8 @@ if (!CHROME) {
 }
 
 // The game is served over http so localStorage works; the bot needs a real save.
-const root = resolve("greybox");
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".png": "image/png", ".woff2": "font/woff2", ".txt": "text/plain" };
-const server = createServer(async (req, res) => {
-  const path = normalize(decodeURIComponent((req.url || "/").split("?")[0])).replace(/^(\.\.[/\\])+/, "");
-  const file = join(root, path === "/" ? "index.html" : path);
-  try {
-    const body = await readFile(file);
-    res.writeHead(200, { "Content-Type": MIME[extname(file)] || "application/octet-stream" });
-    res.end(body);
-  } catch {
-    res.writeHead(404).end("not found");
-  }
-});
-await new Promise(r => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}/index.html?mute=1`;
+const srv = await startStaticServer(resolve("greybox"));
+const base = srv.url("/index.html?mute=1");
 
 const IN_PAGE = "(" + String(function () {
   const canvas = document.getElementById("c");
@@ -238,7 +224,7 @@ for (const name of NAMES) {
 }
 const targets = await page.evaluate(() => window.__kiosk.shifts());
 await browser.close();
-server.close();
+await srv.close();
 
 const rows = new Map();
 for (const r of runs) {

@@ -164,6 +164,24 @@ hide the cost.
 That is about 5% of a 60 Hz frame, on a headless Chromium rendering with the
 CPU (SwiftShader), so it is a floor rather than a ceiling.
 
+## Playtesting
+
+The game records its own session and exports it as CSV; nothing is uploaded.
+One command runs a session for a group:
+
+```bash
+node tools/playtest.mjs --players ana,ben,cam
+```
+
+It serves the game, prints one link per player (the name tags every row), and
+watches `playtests/` — when a player exports and drops the file there, the
+session is analysed within a second: serves per minute, walkouts and how many of
+them the player could not prevent, straps, catches, the longest idle stretch,
+and where the run died. Ctrl-C prints the pooled summary.
+
+The analyser flags comprehension, not taste. Whether a run was fun is asked out
+loud, because no log can answer it.
+
 ## Jam compliance
 
 Checked against the [OpenGame rules](https://opengame.io/rules), not asserted:
