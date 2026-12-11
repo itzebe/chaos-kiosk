@@ -1,6 +1,6 @@
 {
   "name": "chaos-kiosk",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "private": true,
   "description": "A vending-machine attendant game. Gravity turns every eleven seconds. One page, no dependencies, no network.",
   "homepage": "https://chaos-kiosk.vercel.app",

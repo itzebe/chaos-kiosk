@@ -28,7 +28,11 @@ if (!TOKEN) {
 const sha = buf => createHash("sha256").update(buf).digest("hex");
 const local = {
   "index.html": readFileSync(join(BUILD, "index.html")),
-  "rules.js": readFileSync(join(BUILD, "rules.js"))
+  "rules.js": readFileSync(join(BUILD, "rules.js")),
+  "robots.txt": readFileSync(join(BUILD, "robots.txt")),
+  "sitemap.xml": readFileSync(join(BUILD, "sitemap.xml")),
+  // the repository's own llms.txt is the site's copy: one file, no drift
+  "llms.txt": readFileSync("llms.txt")
 };
 
 function walk(dir) {
@@ -58,7 +62,14 @@ async function liveHashes() {
     const res = await fetch(SITE + p, { cache: "no-store" });
     return res.ok ? sha(Buffer.from(await res.arrayBuffer())) : null;
   };
-  return { index: await get("/index.html"), rules: await get("/rules.js"), nested: await get("/greybox/index.html") };
+  return {
+    index: await get("/index.html"),
+    rules: await get("/rules.js"),
+    robots: await get("/robots.txt"),
+    sitemap: await get("/sitemap.xml"),
+    llms: await get("/llms.txt"),
+    nested: await get("/greybox/index.html")
+  };
 }
 
 async function deploy() {
@@ -67,6 +78,9 @@ async function deploy() {
     data: readFileSync(p).toString("base64"),
     encoding: "base64"
   }));
+  if (!files.some(f => f.file === "llms.txt")) {
+    files.push({ file: "llms.txt", data: local["llms.txt"].toString("base64"), encoding: "base64" });
+  }
   const dep = await api(`/v13/deployments?teamId=${TEAM}&forceNew=1`, {
     method: "POST",
     body: JSON.stringify({
@@ -88,14 +102,25 @@ async function deploy() {
 }
 
 async function verify() {
-  const want = { index: sha(local["index.html"]), rules: sha(local["rules.js"]) };
+  const want = {
+    index: sha(local["index.html"]),
+    rules: sha(local["rules.js"]),
+    robots: sha(local["robots.txt"]),
+    sitemap: sha(local["sitemap.xml"]),
+    llms: sha(local["llms.txt"])
+  };
   for (let i = 0; i < 20; i++) {
     const got = await liveHashes();
-    if (got.index === want.index && got.rules === want.rules) {
+    const same = Object.keys(want).every(k => got[k] === want[k]);
+    if (same) {
       if (got.nested !== null) throw new Error("/greybox/index.html answers; the deployment root is not the build folder");
+      const type = (await fetch(SITE + "/llms.txt", { cache: "no-store" })).headers.get("content-type") || "";
+      if (!type.startsWith("text/plain")) throw new Error("/llms.txt is served as " + type + ", not text/plain");
       console.log("production serves the build byte for byte");
-      console.log(`  /index.html  ${want.index.slice(0, 16)}…  200`);
-      console.log(`  /rules.js    ${want.rules.slice(0, 16)}…  200`);
+      for (const [name, file] of [["index", "/index.html"], ["rules", "/rules.js"], ["robots", "/robots.txt"], ["sitemap", "/sitemap.xml"], ["llms", "/llms.txt"]]) {
+        console.log(`  ${file.padEnd(14)} ${want[name].slice(0, 16)}…  200`);
+      }
+      console.log(`  /llms.txt content-type  ${type}`);
       console.log("  /greybox/index.html  404  (expected: the build folder is the site root)");
       return;
     }

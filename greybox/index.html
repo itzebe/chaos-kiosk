@@ -11,7 +11,59 @@
 <meta property="og:image" content="https://chaos-kiosk.vercel.app/assets/cover.png">
 <meta property="og:url" content="https://chaos-kiosk.vercel.app/">
 <meta property="og:site_name" content="Chaos Kiosk">
+<link rel="canonical" href="https://chaos-kiosk.vercel.app/">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chaos Kiosk">
+<meta name="twitter:description" content="A vending-machine attendant game. Gravity turns every eleven seconds. Strap what you cannot afford to lose.">
+<meta name="twitter:image" content="https://chaos-kiosk.vercel.app/assets/cover.png">
+<meta property="og:video" content="https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.3/chaos-kiosk-demo.mp4">
+<meta property="og:video:type" content="video/mp4">
+<meta property="og:video:width" content="1920">
+<meta property="og:video:height" content="1080">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "VideoGame",
+  "name": "Chaos Kiosk",
+  "url": "https://chaos-kiosk.vercel.app/",
+  "description": "A single-page browser game: you are the attendant on a vending machine whose gravity turns every eleven seconds. Strap what you cannot afford to lose, serve the queue, keep the glass intact for three shifts.",
+  "image": "https://chaos-kiosk.vercel.app/assets/cover.png",
+  "screenshot": "https://chaos-kiosk.vercel.app/assets/cover.png",
+  "genre": [
+    "Arcade",
+    "Puzzle"
+  ],
+  "gamePlatform": "Web browser",
+  "applicationCategory": "Game",
+  "operatingSystem": "Any",
+  "playMode": "SinglePlayer",
+  "numberOfPlayers": 1,
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "itzebe",
+    "url": "https://github.com/itzebe"
+  },
+  "codeRepository": "https://github.com/itzebe/chaos-kiosk",
+  "license": "https://github.com/itzebe/chaos-kiosk/blob/main/LICENSE",
+  "datePublished": "2026-12-10",
+  "video": {
+    "@type": "VideoObject",
+    "name": "Chaos Kiosk — 59-second demo",
+    "description": "One shift played to its three-star ticket, the fitting it buys, and the first seconds of the next shift.",
+    "thumbnailUrl": "https://chaos-kiosk.vercel.app/assets/cover.png",
+    "uploadDate": "2026-12-11",
+    "duration": "PT58.8S",
+    "contentUrl": "https://github.com/itzebe/chaos-kiosk/releases/download/v1.2.3/chaos-kiosk-demo.mp4"
+  }
+}
+</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2317191A'/%3E%3Crect x='10' y='7' width='12' height='18' fill='%23C05B45'/%3E%3Crect x='10' y='14' width='12' height='5' fill='%23EDE6D6'/%3E%3C/svg%3E">
 <title>Chaos Kiosk</title>
 <style>
@@ -226,6 +278,13 @@
 </style>
 </head>
 <body>
+<noscript>
+<p><strong>Chaos Kiosk</strong> is a single-page browser game. You are the attendant on a vending
+machine whose gravity turns every eleven seconds: strap what you cannot afford to lose, serve the
+queue, and keep the glass intact for three shifts. The game itself needs JavaScript.</p>
+<p>Source: <a href="https://github.com/itzebe/chaos-kiosk">github.com/itzebe/chaos-kiosk</a>.
+Facts for language models: <a href="/llms.txt">/llms.txt</a>.</p>
+</noscript>
 <div id="wrap">
   <canvas id="c" width="960" height="600" aria-label="Chaos Kiosk grey box"></canvas>
   <div id="turn" role="status">
