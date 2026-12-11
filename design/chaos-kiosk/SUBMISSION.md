@@ -9,7 +9,7 @@ Entry for **OpenGame Game Jam #1** (opengame.io/jam). Deadline 18 Dec 2026,
 
 **Title:** Chaos Kiosk
 
-**Tagline:** Gravity turns every twelve seconds. Strap what you cannot afford to
+**Tagline:** Gravity turns every eleven seconds. Strap what you cannot afford to
 lose.
 
 **One sentence:** You are the attendant on a vending machine that keeps turning
@@ -17,7 +17,7 @@ over, and every product you fail to secure is a customer walking out.
 
 **Short description** (under 200 characters):
 
-> A vending-machine attendant game. The machine flips every twelve seconds and
+> A vending-machine attendant game. The machine flips every eleven seconds and
 > everything loose slides. Strap the shelves, serve the queue, keep the glass
 > intact for three shifts.
 
@@ -35,9 +35,9 @@ keyboard.
 
 ## Long description
 
-The machine has four columns and three shelves, and every twelve seconds gravity
-takes a different direction. Anything not strapped slides one slot and falls off
-the end.
+The machine has four columns and three shelves, and every eleven seconds gravity
+takes a different direction — then ten in shift 2, then nine. Anything not
+strapped slides one slot and falls off the end.
 
 You cannot strap everything: the clamp holds a charge, each strap drains it, and
 two straps are all you have until you buy a third. So every shelf becomes a
